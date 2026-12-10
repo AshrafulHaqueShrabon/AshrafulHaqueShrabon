@@ -1,10 +1,10 @@
 """Design tokens for the README images: GitHub's own fonts and colors plus
 one accent color, and the Red Bull Racing colors of the name banner.
 
-Cards, buttons and chips use the same system font stack as GitHub's page
-text, so they match it. No fonts are embedded there; where a label must fit
-exactly (chips), `textLength` pins it to the width estimated from the averaged
-metrics below. Only the name banner uses vendored outlines (see fonts.py).
+Cards and buttons of the clean design use the same system font stack as
+GitHub's page text, so they match it. No fonts are embedded there; layouts are
+sized from the averaged text metrics below. The name banner and the F1 design
+draw their text from vendored outlines instead (see fonts.py).
 """
 
 from __future__ import annotations
@@ -41,6 +41,9 @@ ACCENTS = {
     "green": {"light": "#1A7F37", "dark": "#3FB950"},
     # Red Bull red (Pantone 192 C), lifted in dark mode like the name banner's surname.
     "red": {"light": "#E4002B", "dark": "#FF2E4D"},
+    # Red Bull Racing: F1's team blue for the team, lifted in dark mode like the banner's name. The F1
+    # design adds the livery's navy panels with red and yellow accents (sections/f1.py).
+    "redbull": {"light": "#3671C6", "dark": "#4C8BE3"},
 }
 
 # Name banner in Red Bull Racing colors: the car's matte navy, the logo's red (Pantone 192 C) and
@@ -78,6 +81,14 @@ _W600 = [271, 308, 461, 598, 561, 877, 729, 254, 335, 335, 456, 617, 268, 352, 2
          365, 332, 617, 461, 328, 561, 615, 513, 615, 559, 355, 615, 617, 281, 281, 567, 281, 919, 617, 609,
          615, 615, 404, 495, 376, 617, 544, 797, 545, 544, 484, 372, 370, 372, 617]
 _EXTRA = {"·": 280, "–": 519, "—": 1000, "’": 230, "…": 865, "•": 380, "×": 615}
+
+
+MONO_ADVANCE = 0.602   # em per character: SF Mono, Menlo, Liberation Mono, DejaVu Sans Mono (Consolas is narrower)
+
+
+def mono_width(text: str, size: float) -> float:
+    """Rendered width of `text` in MONO at `size` px: every character has the same advance."""
+    return len(text) * MONO_ADVANCE * size
 
 
 def text_width(text: str, size: float, weight: int = 400) -> float:

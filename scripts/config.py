@@ -20,9 +20,9 @@ PLATFORM_LABELS = {
     "hackerrank": "HackerRank", "beecrowd": "beecrowd", "cses": "CSES", "vjudge": "vjudge",
 }
 ARCADE_GAMES = ("pacman", "breakout", "galaga", "puzzle-bobble", "bomberman", "minesweeper", "snake")
-ACCENTS = ("purple", "blue", "amber", "green", "red")
-# "clean": GitHub-style cards and buttons; "f1": numbered racing headings, square buttons and chips with red
-# stripes, timing-screen stats cards, all in Red Bull Racing colors (the accent is then always "red").
+ACCENTS = ("purple", "blue", "amber", "green", "red", "redbull")
+# "clean": GitHub-style cards and buttons; "f1": headings with a gray section number, neutral square buttons
+# and F1 timing-screen stats cards. Both color the stats, the game and the views badge with the accent.
 DESIGNS = ("clean", "f1")
 # Overview tiles of the GitHub stats card, in display order (github.hide_stats removes some).
 STAT_KEYS = ("commits", "pull_requests", "issues", "stars", "repositories", "followers")
@@ -67,7 +67,7 @@ class Config:
     website_label: str = "Website"
     profiles: list[Profile] = field(default_factory=list)
     skills: list[tuple[str, list[tuple[str, str | None]]]] = field(default_factory=list)
-    skill_links: dict[str, str] = field(default_factory=dict)   # extra / replacement chip links
+    skill_links: dict[str, str] = field(default_factory=dict)   # extra / replacement skill links
     stats: bool = True
     hide_stats: list[str] = field(default_factory=list)
     top_languages: int = 5
@@ -264,7 +264,7 @@ def _skill_links(cfg: Config, d: dict) -> None:
             url = "https://" + url
         problem = urls.check_web_url(url, None) if url else None
         if problem:
-            cfg.error(path, f"{problem} — the chip keeps its default link")
+            cfg.error(path, f"{problem} — the skill keeps its default link")
             continue
         cfg.skill_links[slug.strip().lower()] = url   # "" removes the link
 
@@ -302,10 +302,6 @@ def _display(cfg: Config, d: dict) -> None:
     if accent not in ACCENTS:
         cfg.error("display.accent", f"'{accent}' must be one of: {', '.join(ACCENTS)} (using purple)")
         accent = "purple"
-    if design == "f1" and accent != "red":
-        if "accent" in d:
-            cfg.info("display.accent", f"'{accent}' is not used with design \"f1\", which is always Red Bull red")
-        accent = "red"
     cfg.accent = accent
     arcade = _str(cfg, d, "arcade", "display.arcade", "pacman").lower()
     if arcade and arcade not in ARCADE_GAMES:

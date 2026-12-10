@@ -24,7 +24,7 @@ def report(cfg: Config) -> tuple[str, int]:
                 unlinked.append(slug)
     if unlinked:
         cfg.info("skill_links", f"no link for {', '.join(unlinked)}: add one under [skill_links], e.g. "
-                                f'{unlinked[0]} = "https://…" (the chip works without one)')
+                                f'{unlinked[0]} = "https://…" (the icon works without one)')
     flagged = [i.field for i in cfg.issues if i.level in ("warn", "error")]
     lines = [f"README CHECK ({cfg.path.name})", "─" * 64]
 

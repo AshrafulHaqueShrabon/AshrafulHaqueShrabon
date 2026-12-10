@@ -58,13 +58,13 @@ cses = "https://cses.fi/user/450345"
 vjudge = "https://vjudge.net/user/InternetShogun"
 
 [skills]
-# One labeled row of skill chips per line, in this order; the name before "="
+# One labeled row of skill icons per line, in this order; the name before "="
 # is the row's title (use quotes for spaces or "&"). Values are icon IDs:
 #   - any skillicons.dev ID (https://skillicons.dev, "Icons List"): "java", "docker", …
 #   - this project's own: "ml", "ai", "cp", "robotics", "sql", "codex",
 #     "claudecode", "geminicli", "jupyter", "duolingo", "numpy", "pandas"
 # Careful: on skillicons "ai" means Adobe Illustrator; here it is the AI tile
-# (use "illustrator" for Adobe). Custom chip text: "cpp:C++17".
+# (use "illustrator" for Adobe). A custom name, shown on hover: "cpp:C++17".
 languages = ["c", "cpp", "py", "java", "sql", "html", "css", "js"]
 "tools & platforms" = [
   "git", "github", "vscode", "blender", "claudecode", "codex", "geminicli", "linux",
@@ -73,10 +73,10 @@ languages = ["c", "cpp", "py", "java", "sql", "html", "css", "js"]
 "fields and interests" = ["ml", "ai", "cp", "robotics"]
 
 [skill_links]
-# Clicking a skill chip opens that skill's website (C++ → isocpp.org, Docker →
+# Clicking a skill icon opens that skill's website (C++ → isocpp.org, Docker →
 # docker.com; fields like ML → their Wikipedia article). Lines here add a link
 # for a skill that has none, or replace one, e.g.  rust = "https://www.rust-lang.org/"
-# Use "" to remove a chip's link, e.g.  duolingo = ""
+# Use "" to remove an icon's link, e.g.  duolingo = ""
 
 [github]
 # GitHub stats section, refreshed daily: overview numbers, contribution streak,
@@ -90,13 +90,14 @@ top_languages = 5                        # 1-6 languages; the rest is grouped as
 exclude_languages = ["Jupyter Notebook"] # languages to leave out
 
 [display]
-# Overall look: "clean" (GitHub-style cards and buttons) or "f1" (numbered racing
-# headings, square buttons with red stripes, timing-screen stats, all in Red Bull
-# Racing colors).
+# Overall look: "clean" (GitHub-style cards and buttons) or "f1" (numbered
+# headings, neutral square buttons, F1 timing-screen stats).
 design = "f1"
-# Accent color of icons, charts and the game with the clean design: "purple",
-# "blue", "amber", "green" or "red". The f1 design always uses Red Bull red.
-accent = "purple"
+# Accent color of the GitHub stats, the game and the views badge (and of the
+# clean design's button icons): "purple", "blue", "amber", "green", "red" or
+# "redbull" (Red Bull Racing: team blue; with the f1 design, navy F1-broadcast
+# panels with small red and yellow accents).
+accent = "redbull"
 # Contribution game strip under the stats: "pacman", "breakout", "galaga",
 # "puzzle-bobble", "bomberman", "minesweeper" or "snake". Use "" to hide it.
 arcade = "pacman"

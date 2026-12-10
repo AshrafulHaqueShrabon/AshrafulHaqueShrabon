@@ -1,6 +1,6 @@
 """Assemble README.md and its static images from the config.
 
-Static images (banner, buttons, skill chips) live in assets/generated/ and are
+Static images (banner, headings, buttons, skill icons) live in assets/generated/ and are
 committed; their file names end in a fingerprint of the content. Live images (GitHub stats cards, contribution game) are published
 by the daily workflow to the orphan `output` branch and embedded via
 raw.githubusercontent.com.
@@ -24,7 +24,7 @@ THEMES = ("light", "dark")
 GENERATED = "assets/generated"
 RAW = "https://raw.githubusercontent.com/{u}/{u}/output/{name}"
 BADGE_COLORS = {"purple": "8250DF", "blue": "0969DA", "amber": "9A6700", "green": "1A7F37",
-                "red": "E4002B"}  # white text on it
+                "red": "E4002B", "redbull": "3671C6"}  # white text on it
 GAME_NAMES = {"pacman": "Pac-Man", "breakout": "Breakout", "galaga": "Galaga", "puzzle-bobble": "Puzzle Bobble",
               "bomberman": "Bomberman", "minesweeper": "Minesweeper", "snake": "Snake"}
 
@@ -36,10 +36,16 @@ class Build:
     dynamic: list[str] = field(default_factory=list)       # names expected on the output branch
 
 
-def picture(light: str, dark: str, alt: str, width: str | int) -> str:
+def picture(light: str, dark: str, alt: str, width: str | int, title: str = "") -> str:
+    hover = f' title="{attr(title)}"' if title else ""
     return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{attr(dark)}">'
             f'<source media="(prefers-color-scheme: light)" srcset="{attr(light)}">'
-            f'<img alt="{attr(alt)}" src="{attr(light)}" width="{width}"></picture>')
+            f'<img alt="{attr(alt)}"{hover} src="{attr(light)}" width="{width}"></picture>')
+
+
+def image(src: str, alt: str, width: str | int, title: str = "") -> str:
+    hover = f' title="{attr(title)}"' if title else ""
+    return f'<img alt="{attr(alt)}"{hover} src="{attr(src)}" width="{width}">'
 
 
 def link(href: str, inner: str) -> str:
@@ -80,23 +86,21 @@ class Assembler:
         light, dark = self.static_pair(f"head-{slug}", lambda t: f1.heading(number, text, t))
         return f"<h3>{picture(light, dark, text, svg_width(self.out.static[light.rsplit('/', 1)[1]]))}</h3>"
 
-    def group_title(self, title: str) -> str:
-        if not self.f1:
-            return f"<b>&gt; {html(title)}</b>"
+    def group_title(self, title: str, width: int) -> str:
+        """F1 skill row label, `width` wide so every row's icons start in the same column."""
         slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
-        light, dark = self.static_pair(f"group-{slug}", lambda t: f1.group_title(title, t))
-        return picture(light, dark, title, svg_width(self.out.static[light.rsplit("/", 1)[1]]))
+        light, dark = self.static_pair(f"group-{slug}", lambda t: f1.group_title(title, t, width))
+        return picture(light, dark, title, width)
+
+    def static_file(self, stem: str, svg: str) -> str:
+        # The file name carries a fingerprint of the content: a changed image gets a new name,
+        # so browsers, editor previews and GitHub never keep showing a stale cached copy.
+        name = f"{stem}.{hashlib.sha256(svg.encode('utf-8')).hexdigest()[:8]}.svg"
+        self.out.static[name] = svg
+        return f"{GENERATED}/{name}"
 
     def static_pair(self, stem: str, render) -> tuple[str, str]:
-        paths = []
-        for theme in THEMES:
-            svg = render(theme)
-            # The file name carries a fingerprint of the content: a changed image gets a new name,
-            # so browsers, editor previews and GitHub never keep showing a stale cached copy.
-            name = f"{stem}-{theme}.{hashlib.sha256(svg.encode('utf-8')).hexdigest()[:8]}.svg"
-            self.out.static[name] = svg
-            paths.append(f"{GENERATED}/{name}")
-        return tuple(paths)
+        return tuple(self.static_file(f"{stem}-{theme}", render(theme)) for theme in THEMES)
 
     def dynamic_pair(self, stem: str) -> tuple[str, str]:
         names = [f"{stem}-{theme}.svg" for theme in THEMES]
@@ -141,25 +145,29 @@ class Assembler:
         return f"{self.heading('Competitive programming')}\n\n{rows(items)}" if items else ""
 
     def skills(self) -> str:
+        """Icon-only tiles, one row per group; the name shows on hover and each icon links to its website."""
         if not self.cfg.skills:
             return ""
-        blocks = [self.heading("Skills")]
-        for group, items in self.cfg.skills:
-            chips = []
+        groups = [(skills.title(group), items) for group, items in self.cfg.skills]
+        rows = []
+        for title, items in groups:
+            tiles = []
             for slug, override in items:
-                stem = f"skill-{slug}" + (f"-{re.sub(r'[^a-z0-9]+', '-', override.lower()).strip('-')}"
-                                          if override else "")
-                if self.f1:
-                    light, dark = self.static_pair(stem, lambda t, s=slug, o=override: f1.chip(s, o, t))
-                    width = f1.chip_width(slug, override)
-                else:
-                    light, dark = self.static_pair(stem, lambda t, s=slug, o=override: skills.render(s, o, t))
-                    width = skills.width(slug, override)
-                chip = picture(light, dark, skills.name(slug, override), width)
+                label = skills.name(slug, override)
+                src = self.static_file(f"skill-{slug}", skills.tile(slug, label))
+                tile = image(src, label, skills.TILE + skills.TILE_GAP, title=label)
                 href = icons.link(slug, self.cfg.skill_links)
-                chips.append(link(href, chip) if href else chip)
-            blocks.append(f"<p>{self.group_title(skills.title(group))}<br>\n" + "\n".join(chips) + "\n</p>")
-        return "\n\n".join(blocks)
+                tiles.append(link(href, tile) if href else tile)
+            rows.append((title, tiles))
+        if self.f1:
+            # A label column on the left, as wide as the longest label: the icons line up like a table.
+            column = max(f1.group_title_width(title) for title, _ in rows)
+            lines = [self.group_title(title, column) + "\n" + "\n".join(tiles) for title, tiles in rows]
+            return f"{self.heading('Skills')}\n\n<p>\n" + "\n<br>\n".join(lines) + "\n</p>"
+        # <samp>: GitHub's monospace font, like the row labels of the first README.
+        blocks = [f"<p><samp>&gt; {html(title.lower())}</samp><br>\n" + "\n".join(tiles) + "\n</p>"
+                  for title, tiles in rows]
+        return "\n\n".join([self.heading("Skills"), *blocks])
 
     def stats(self) -> str:
         c = self.cfg

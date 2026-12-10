@@ -74,14 +74,14 @@ whatever uses it.
 | `contact.website` | Website URL | `"https://your-site.com"` | Website button |
 | `contact.website_label` | Text on that button, ≤ 11 characters | `"Portfolio"` | Website button |
 | `profiles.<site>` | Full profile URL (Codeforces, AtCoder, LeetCode, CodeChef, HackerRank, beecrowd, CSES, vjudge) | `"https://codeforces.com/profile/you"` | One button each under *Competitive programming*, in file order |
-| `skills.<group>` | Icon IDs, one row per group | `languages = ["c", "cpp", "py"]` | *Skills*; the group name is the row title, shown as "> Languages" |
-| `skill_links.<id>` | Optional: the website a skill chip opens (`""` removes the link) | `rust = "https://www.rust-lang.org/"` | *Skills* |
+| `skills.<group>` | Icon IDs, one row per group | `languages = ["c", "cpp", "py"]` | *Skills*; the group name is the row title, shown as "> languages" in a monospace font |
+| `skill_links.<id>` | Optional: the website a skill icon opens (`""` removes the link) | `rust = "https://www.rust-lang.org/"` | *Skills* |
 | `github.stats` | `true` / `false` | `true` | The whole *GitHub stats* section |
 | `github.hide_stats` | Overview numbers to leave out: `commits`, `pull_requests`, `issues`, `stars`, `repositories`, `followers` | `["issues"]` | *Overview* card |
 | `github.top_languages` | 1–6 | `5` | *Top languages* card; the rest is grouped as "Other" |
 | `github.exclude_languages` | Languages to leave out | `["Jupyter Notebook"]` | *Top languages* card |
 | `display.design` | `"clean"` or `"f1"` | `"f1"` | The whole look: GitHub-style, or F1 racing (see below) |
-| `display.accent` | `"purple"`, `"blue"`, `"amber"`, `"green"` or `"red"` (the `f1` design is always red) | `"purple"` | Button icons, charts and the game's colors |
+| `display.accent` | `"purple"`, `"blue"`, `"amber"`, `"green"`, `"red"` or `"redbull"` | `"redbull"` | The GitHub stats, the game and the views badge (and the clean design's button icons) |
 | `display.arcade` | `"pacman"`, `"breakout"`, `"galaga"`, `"puzzle-bobble"`, `"bomberman"`, `"minesweeper"`, `"snake"`, or `""` to hide | `"pacman"` | Game strip under the stats |
 | `display.visitor_counter` | `true` / `false` | `true` | "Profile views" badge at the very bottom |
 
@@ -98,16 +98,20 @@ A name with other characters is drawn in the system font instead. The colors
 live in `RACING` in `scripts/style.py`.
 
 **Switch between the F1 and clean designs.** Set `display.design` to `"f1"` or
-`"clean"` and push. The F1 design draws the section headings as numbered racing
-titles, gives buttons a red team stripe, letters everything in capitals in the
-banner's typeface, and styles the GitHub stats like F1 timing screens (top
-languages as a leaderboard; your longest streak and busiest month in F1's
-"fastest" purple), all in the banner's Red Bull Racing colors. The clean design
-uses GitHub's own look with your accent color. The About me text stays in
-GitHub's font in both: README text can't be restyled.
+`"clean"` and push. The F1 design numbers the section headings with a quiet
+gray number, letters headings and buttons in capitals in the banner's typeface,
+keeps the link buttons neutral, and styles the GitHub stats like F1 broadcast
+graphics in your accent color: "Career stats", "Language standings" (a timing
+tower with each language's color as its team stripe), a chequered flag on every
+card, and your longest streak and busiest month in F1's "fastest" purple. The
+clean design uses GitHub's own look. The About me text stays in GitHub's font
+in both: README text can't be restyled.
 
-**Change the accent color.** Set `display.accent` and push (clean design only;
-the F1 design is always Red Bull red).
+**Change the accent color.** Set `display.accent` and push. It colors the
+GitHub stats, the game and the views badge in both designs. `"redbull"` is Red
+Bull Racing's team blue; with the F1 design it also turns the stats cards into
+navy broadcast panels with a small red and yellow livery stripe, the leader of
+the language standings on a yellow box.
 
 **Change or hide the game.** Set `display.arcade` to another game, or `""` to
 hide it, and push. Games come from
@@ -119,9 +123,10 @@ recolored to your accent.
 buttons follow the order of the lines. Each shows its site's logo from
 `assets/icons/judges/` (see the README there for sources).
 
-**Add skills.** Each skill is a chip with its icon and name, in the order you
-list them. Use icon IDs from the *Icons List* on
-[skillicons.dev](https://skillicons.dev), e.g. `"rust"`, `"docker"`, `"linux"`.
+**Add skills.** Each skill is shown as its icon, in the order you list them,
+one row per group; its name appears on hover. Use icon IDs from the *Icons
+List* on [skillicons.dev](https://skillicons.dev), e.g. `"rust"`, `"docker"`,
+`"linux"`.
 Short aliases work (`py`, `js`, `ts`, `sklearn`). Notes:
 - This project adds its own IDs: `"ml"`, `"ai"`, `"cp"` (competitive
   programming), `"robotics"`, `"sql"`, `"codex"`, `"claudecode"`,
@@ -130,10 +135,10 @@ Short aliases work (`py`, `js`, `ts`, `sklearn`). Notes:
 - New icons are downloaded once (`python build.py --fetch-icons`, or
   automatically by the build workflow); until then a "?" tile is shown.
 - `--check` rejects unknown IDs. skillicons itself would silently show a blank tile.
-- Custom chip text looks like `"cpp:C++17"`. A new row is a new line, e.g.
-  `databases = ["postgres"]`; quote names with spaces or `&`, e.g.
+- A custom name (shown on hover) looks like `"cpp:C++17"`. A new row is a new
+  line, e.g. `databases = ["postgres"]`; quote names with spaces or `&`, e.g.
   `"tools & platforms" = [...]`.
-- Each chip links to the skill's website: the official site or reference docs,
+- Each icon links to the skill's website: the official site or reference docs,
   or the Wikipedia article for fields like ML and robotics. Common skills have a
   link built in (`--check` lists any without one); add or change one under
   `[skill_links]`, e.g. `rust = "https://www.rust-lang.org/"`.

@@ -66,7 +66,7 @@ LABELS = {
     "arduino": "Arduino", "raspberrypi": "Raspberry Pi", "ros": "ROS", "ubuntu": "Ubuntu",
 }
 
-# Where a click on a skill chip goes: the skill's official site, its reference docs, or (for fields
+# Where a click on a skill icon goes: the skill's official site, its reference docs, or (for fields
 # without one) its Wikipedia article. profile.toml's [skill_links] adds or overrides entries.
 WIKI = "https://en.wikipedia.org/wiki/"
 LINKS = {
@@ -103,7 +103,7 @@ LINKS = {
 
 
 def link(slug: str, extra: dict[str, str] | None = None) -> str:
-    """URL a skill chip links to ('' if none is known): profile.toml's [skill_links] first."""
+    """URL a skill icon links to ('' if none is known): profile.toml's [skill_links] first."""
     extra = extra or {}
     for key in (slug, canonical(slug)):
         if key in extra:          # "" in [skill_links] removes a default link

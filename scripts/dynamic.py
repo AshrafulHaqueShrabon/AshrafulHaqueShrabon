@@ -49,10 +49,11 @@ def stats_files(cfg: Config, data: dict) -> dict[str, str]:
     calendar = stats.Calendar.from_data(data) if data.get("calendar") else None
     items = languages.shares(data.get("languages", []), cfg.top_languages, cfg.exclude_languages)
     if cfg.design == "f1":
-        cards = dict(overview=lambda t: f1.overview(data["stats"], cfg.hide_stats, t),
-                     streak=lambda t: f1.streak(calendar, data.get("created", ""), t),
-                     languages=lambda t: f1.top_languages(items, t),
-                     activity=lambda t: f1.activity(calendar, t), placeholder=f1.placeholder)
+        cards = dict(overview=lambda t: f1.overview(data["stats"], cfg.hide_stats, t, cfg.accent),
+                     streak=lambda t: f1.streak(calendar, data.get("created", ""), t, cfg.accent),
+                     languages=lambda t: f1.top_languages(items, t, cfg.accent),
+                     activity=lambda t: f1.activity(calendar, t, cfg.accent),
+                     placeholder=lambda t, title: f1.placeholder(t, title, cfg.accent))
     else:
         cards = dict(overview=lambda t: stats.overview(data["stats"], cfg.hide_stats, t, cfg.accent),
                      streak=lambda t: stats.streak(calendar, data.get("created", ""), t, cfg.accent),
