@@ -1,0 +1,79 @@
+# Daily refresh of the live images: GitHub stats cards and the contribution game.
+# They are published to the `output` branch (force-pushed, no history), which the
+# README embeds through raw.githubusercontent.com. See SETUP.md.
+name: live
+
+on:
+  schedule:
+    - cron: "37 2 * * *"   # every day at 02:37 UTC
+  workflow_dispatch:         # "Run workflow" button in the Actions tab
+  push:
+    branches: [main]
+    paths:
+      - profile.toml
+      - build.py
+      - scripts/**
+      - .github/workflows/live.yml
+
+permissions:
+  contents: write            # push the `output` branch of this repository only
+
+concurrency:
+  group: live
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read settings from profile.toml
+        id: cfg
+        run: python3 build.py --print arcade,username,snake_light,snake_dark,dots_light,dots_dark >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the previous images (fallback if a service is down)
+        run: |
+          if git fetch --depth=1 origin output; then
+            git worktree add --detach previous FETCH_HEAD
+          else
+            echo "No output branch yet: this is the first run."
+            mkdir -p previous
+          fi
+
+      - name: Generate the contribution game
+        if: steps.cfg.outputs.arcade != '' && steps.cfg.outputs.arcade != 'snake'
+        continue-on-error: true    # the previous game is kept if this fails
+        uses: abozanona/pacman-contribution-graph@7332e1de7903ab780c3692a4127a59cc13872daa # v5.3.2
+        with:
+          github_user_name: ${{ steps.cfg.outputs.username }}
+          games: ${{ steps.cfg.outputs.arcade }}
+
+      - name: Generate the snake game
+        if: steps.cfg.outputs.arcade == 'snake'
+        continue-on-error: true
+        uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
+        with:
+          github_user_name: ${{ steps.cfg.outputs.username }}
+          outputs: |
+            dist/snake.svg?color_snake=${{ steps.cfg.outputs.snake_light }}&color_dots=${{ steps.cfg.outputs.dots_light }}
+            dist/snake-dark.svg?palette=github-dark&color_snake=${{ steps.cfg.outputs.snake_dark }}&color_dots=${{ steps.cfg.outputs.dots_dark }}
+
+      - name: Render the stats cards and the game strip
+        env:
+          # Optional PROFILE_PAT secret (repo + read:user) adds private repositories; see SETUP.md.
+          GITHUB_TOKEN: ${{ secrets.PROFILE_PAT || github.token }}
+        run: python3 build.py --live --previous previous --arcade-dir dist --out out/output
+
+      - name: Publish to the output branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cd out/output
+          git init -q -b output
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Update live images"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from . import icons
-from .config import Config
+from .config import STAT_KEYS, Config
 
 TAG = {"ok": "[ OK ]", "info": "[INFO]", "warn": "[WARN]", "error": "[FAIL]"}
 
@@ -14,11 +14,17 @@ def _line(level: str, label: str, text: str) -> str:
 
 
 def report(cfg: Config) -> tuple[str, int]:
+    unlinked = []
     for _, items in cfg.skills:
         for slug, _ in items:
             if not icons.available(slug):
                 cfg.warn("skills", f"icon '{slug}' isn't downloaded yet (a '?' tile is shown): run "
                                    "`python build.py --fetch-icons`, or just push — the workflow fetches it")
+            if not icons.link(slug, cfg.skill_links):
+                unlinked.append(slug)
+    if unlinked:
+        cfg.info("skill_links", f"no link for {', '.join(unlinked)}: add one under [skill_links], e.g. "
+                                f'{unlinked[0]} = "https://…" (the chip works without one)')
     flagged = [i.field for i in cfg.issues if i.level in ("warn", "error")]
     lines = [f"README CHECK ({cfg.path.name})", "─" * 64]
 
@@ -28,12 +34,21 @@ def report(cfg: Config) -> tuple[str, int]:
 
     ok("name", cfg.name, "profile.name")
     ok("github_username", cfg.github_username, "profile.github_username")
-    ok("headline", " | ".join(cfg.headline) or "none", "profile.headline")
+    if cfg.headline:
+        ok("headline", " | ".join(cfg.headline), "profile.headline")
+    ok("about", f"{len(cfg.about.split())} words" if cfg.about else "none (hidden)", "profile.about")
     contact = [k for k in ("email", "linkedin", "website") if getattr(cfg, k)]
     ok("contact buttons", ", ".join(contact) or "none (hidden)", "contact")
     ok("profile buttons", ", ".join(p.label for p in cfg.profiles) or "none (hidden)", "profiles")
-    ok("skills", f"{sum(len(i) for _, i in cfg.skills)} in {len(cfg.skills)} group(s)" if cfg.skills
+    count = sum(len(i) for _, i in cfg.skills)
+    ok("skills", f"{count} in {len(cfg.skills)} group(s), {count - len(unlinked)} linked" if cfg.skills
        else "none (hidden)", "skills")
+    if cfg.stats:
+        shown = len(STAT_KEYS) - len(cfg.hide_stats)
+        ok("github stats", f"on: {shown} overview numbers, streak, top {cfg.top_languages} languages, "
+                           f"monthly activity", "github")
+    else:
+        ok("github stats", "off (hidden)", "github")
     ok("display", f"{cfg.accent} accent, game: {cfg.arcade or 'hidden'}, "
                   f"visitor counter: {'on' if cfg.visitor_counter else 'off'}", "display")
     order = {"error": 0, "warn": 1, "info": 2}

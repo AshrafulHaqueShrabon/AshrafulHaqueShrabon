@@ -11,39 +11,42 @@
 # ════════════════════════════════════════════════════════════════════════
 
 [profile]
-# Your name, shown as the page title exactly as you type it.
-name = "[SHOGUN] ASHRAFUL HAQUE SHRABON"
+# Your name, drawn as the title banner in Red Bull Racing colors (the last word
+# in red). An alias in square brackets at the end, like "ADA LOVELACE [ADA]",
+# becomes the yellow badge.
+name = "ASHRAFUL HAQUE SHRABON [SHOGUN]"
 
 # Your GitHub username: the part after github.com/ (no @, no URL).
-# Needed for top languages and the contribution game. Your profile
+# Needed for GitHub stats and the contribution game. Your profile
 # repository must be named exactly like it.
 github_username = "AshrafulHaqueShrabon"
 
-# Headline under your name, written as parts joined with " | ".
-# 90 characters or fewer keeps it on one line.
-headline = [
-  "Competitive programmer",
-  "C · C++ · Python",
-  "Machine Learning & AI",
-  "Blender 3D modeler",
-]
+# Optional one-line headline under the banner, written as parts joined with " | ".
+# Leave it empty ([]) to show only the About me section.
+headline = []
 
-# Optional 1–2 sentence summary in plain text (no Markdown), shown under the buttons.
-bio = ""
+# The "About me" paragraph, in plain text (no Markdown).
+about = """
+I'm an undergrad Computer Science & Engineering student at BRAC University, focused on research in
+machine learning and artificial intelligence. Outside research, I practise competitive programming and
+enjoy building small projects. Coding and problem solving since 2016. I am also known, and go by the
+aliases InternetShogun, or simply Shogun.
+"""
 
 [contact]
-# Buttons under your headline. Leave "" to hide a button.
+# Buttons in the "Contact" section, after About me. Leave "" to hide a button.
 # Your email address. PUBLIC: anyone (and spam bots) can read it.
 email = "cse.shrabon@gmail.com"
 # Full LinkedIn profile URL, e.g. "https://www.linkedin.com/in/your-handle"
 linkedin = "https://www.linkedin.com/in/ashrafulhaqueshrabon"
 # Full URL of your website, e.g. "https://your-site.com"
-website = "https://ashrafulhaqueshrabon.github.io/portfolio"
+website = "https://ashrafulhaqueshrabon.github.io/"
 # Text on the website button (up to 11 characters), e.g. "Portfolio" or "Blog".
-website_label = "Website"
+website_label = "Portfolio"
 
 [profiles]
-# Competitive-programming profile buttons, shown in this order (no ratings).
+# Competitive-programming profile buttons with each site's logo, shown in this
+# order (no ratings).
 # Paste the full URL of each profile; leave "" or delete a line to hide it.
 codeforces = "https://codeforces.com/profile/InternetShogun"
 atcoder = "https://atcoder.jp/users/InternetShogun"
@@ -55,26 +58,41 @@ cses = "https://cses.fi/user/450345"
 vjudge = "https://vjudge.net/user/InternetShogun"
 
 [skills]
-# One labeled row of icons per line. Values are skillicons.dev icon IDs
-# (full list: https://skillicons.dev, "Icons List"), plus "ml" and "ai" for
-# the custom Machine Learning and AI tiles. Careful: on skillicons "ai" means
-# Adobe Illustrator; here it is the AI tile (use "illustrator" for Adobe).
-# Custom hover label: "cpp:C++17". Add rows with any name, e.g. databases = [...].
-languages = ["c", "cpp", "py", "html", "css", "js"]
-tools = ["git", "github", "vscode", "blender"]
-fields = ["ml", "ai"]
-# Uncomment and keep only the ones you actually use:
-# ml_frameworks = ["pytorch", "tensorflow", "sklearn", "numpy", "pandas", "opencv"]
+# One labeled row of skill chips per line, in this order; the name before "="
+# is the row's title (use quotes for spaces or "&"). Values are icon IDs:
+#   - any skillicons.dev ID (https://skillicons.dev, "Icons List"): "java", "docker", …
+#   - this project's own: "ml", "ai", "cp", "robotics", "sql", "codex",
+#     "claudecode", "geminicli", "jupyter", "duolingo", "numpy", "pandas"
+# Careful: on skillicons "ai" means Adobe Illustrator; here it is the AI tile
+# (use "illustrator" for Adobe). Custom chip text: "cpp:C++17".
+languages = ["c", "cpp", "py", "java", "sql", "html", "css", "js"]
+"tools & platforms" = [
+  "git", "github", "vscode", "blender", "claudecode", "codex", "geminicli", "linux",
+  "mysql", "docker", "vercel", "jupyter", "figma", "duolingo",
+]
+"fields and interests" = ["ml", "ai", "cp", "robotics"]
+
+[skill_links]
+# Clicking a skill chip opens that skill's website (C++ → isocpp.org, Docker →
+# docker.com; fields like ML → their Wikipedia article). Lines here add a link
+# for a skill that has none, or replace one, e.g.  rust = "https://www.rust-lang.org/"
+# Use "" to remove a chip's link, e.g.  duolingo = ""
 
 [github]
-# Top languages bar, computed daily from your own (non-fork) repositories.
-top_languages = 5                        # 1-8 languages; the rest is grouped as "Other"
+# GitHub stats section, refreshed daily: overview numbers, contribution streak,
+# top languages and contributions per month. false hides the whole section.
+stats = true
+# Overview numbers to leave out, from: "commits", "pull_requests", "issues",
+# "stars", "repositories", "followers". Example: hide_stats = ["issues"]
+hide_stats = []
+# Top languages, computed from your own (non-fork) repositories.
+top_languages = 5                        # 1-6 languages; the rest is grouped as "Other"
 exclude_languages = ["Jupyter Notebook"] # languages to leave out
 
 [display]
-# Accent color of the buttons and the game: "amber" or "green".
-accent = "amber"
-# Contribution game strip at the bottom: "pacman", "breakout", "galaga",
+# Accent color of icons, charts and the game: "purple", "blue", "amber" or "green".
+accent = "purple"
+# Contribution game strip under the stats: "pacman", "breakout", "galaga",
 # "puzzle-bobble", "bomberman", "minesweeper" or "snake". Use "" to hide it.
 arcade = "pacman"
 # Small "Profile views" badge at the very bottom (komarev.com): true or false.

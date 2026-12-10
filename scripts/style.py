@@ -1,9 +1,10 @@
 """Design tokens for the README images: GitHub's own fonts and colors plus
-one thin accent color (amber or green).
+one accent color, and the Red Bull Racing colors of the name banner.
 
-Images use the same system font stacks as GitHub's page text, so they match
-it. No fonts are embedded. Text is never width-critical: labels sit in
-columns with slack, so small differences between systems don't matter.
+Cards, buttons and chips use the same system font stack as GitHub's page
+text, so they match it. No fonts are embedded there; where a label must fit
+exactly (chips), `textLength` pins it to the width estimated from the averaged
+metrics below. Only the name banner uses vendored outlines (see fonts.py).
 """
 
 from __future__ import annotations
@@ -14,28 +15,38 @@ from .svg import esc, esc_attr, num
 
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
 MONO = "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace"
-MONO_ADVANCE = 0.62  # em per character, a safe upper bound across the monospace stack
 
 
 @dataclass(frozen=True)
 class Theme:
     name: str
-    surface: str   # button / card background
+    surface: str   # card / button background
     border: str
     text: str
     muted: str
-    track: str     # empty part of bars
+    track: str     # empty part of bars, hairlines
 
 
 THEMES = {
-    # Values follow GitHub's own light and dark UI colors.
+    # Values follow GitHub's own light and dark UI colors (Primer).
     "light": Theme("light", "#F6F8FA", "#D1D9E0", "#1F2328", "#59636E", "#E6EAEF"),
     "dark": Theme("dark", "#151B23", "#3D444D", "#F0F6FC", "#9198A1", "#262C36"),
 }
 
 ACCENTS = {
+    # Primer "done" purple and "accent" blue, plus the original amber and green.
+    "purple": {"light": "#8250DF", "dark": "#AB7DF8"},
+    "blue": {"light": "#0969DA", "dark": "#4493F8"},
     "amber": {"light": "#9A6700", "dark": "#FFB000"},
     "green": {"light": "#1A7F37", "dark": "#3FB950"},
+}
+
+# Name banner in Red Bull Racing colors: the car's matte navy, the logo's red (Pantone 192 C) and
+# yellow (Pantone Yellow 012 C). In dark mode the navy becomes Red Bull's lighter racing blue and
+# the red is lifted, so both stay readable on GitHub's dark background (≥ 5:1).
+RACING = {
+    "light": {"name": "#1E2B57", "surname": "#E4002B", "badge": "#FFD700", "badge_text": "#1E2B57"},
+    "dark": {"name": "#4C8BE3", "surname": "#FF2E4D", "badge": "#FFD700", "badge_text": "#1E2B57"},
 }
 
 
@@ -50,8 +61,31 @@ def blend(color: str, other: str, amount: float) -> str:
     return "#" + "".join(f"{round(x + (y - x) * amount):02X}" for x, y in zip(a, b))
 
 
-def mono_width(text: str, size: float) -> float:
-    return len(text) * MONO_ADVANCE * size
+# ── text widths ────────────────────────────────────────────────────────────
+# Advance widths in 1/1000 em for U+0020..U+007E, averaged over the fonts
+# behind SANS on most systems (Segoe UI, Arial, Noto Sans). Real widths differ
+# by about ±5%, which `textLength` or layout slack absorbs.
+_W400 = [271, 277, 385, 598, 556, 846, 733, 215, 312, 312, 452, 613, 254, 352, 254, 346, 556, 556, 556, 556,
+         556, 556, 556, 556, 556, 556, 254, 254, 613, 613, 613, 479, 956, 650, 630, 658, 718, 576, 539, 731,
+         724, 294, 377, 622, 517, 879, 743, 771, 611, 771, 647, 582, 564, 713, 629, 936, 614, 595, 584, 303,
+         343, 303, 575, 472, 294, 542, 586, 481, 587, 548, 312, 587, 580, 241, 241, 510, 241, 876, 580, 582,
+         586, 587, 365, 468, 326, 580, 496, 744, 496, 498, 474, 339, 350, 339, 613]
+_W600 = [271, 308, 461, 598, 561, 877, 729, 254, 335, 335, 456, 617, 268, 352, 268, 368, 561, 510, 561, 561,
+         568, 561, 562, 555, 561, 562, 286, 286, 617, 617, 617, 511, 942, 695, 666, 660, 726, 582, 554, 733,
+         741, 319, 428, 666, 555, 900, 767, 777, 626, 777, 668, 587, 581, 727, 653, 959, 651, 623, 592, 332,
+         365, 332, 617, 461, 328, 561, 615, 513, 615, 559, 355, 615, 617, 281, 281, 567, 281, 919, 617, 609,
+         615, 615, 404, 495, 376, 617, 544, 797, 545, 544, 484, 372, 370, 372, 617]
+_EXTRA = {"·": 280, "–": 519, "—": 1000, "’": 230, "…": 865, "•": 380, "×": 615}
+
+
+def text_width(text: str, size: float, weight: int = 400) -> float:
+    """Estimated rendered width of `text` in SANS at `size` px."""
+    table = _W600 if weight >= 600 else _W400
+    units = 0
+    for ch in text:
+        code = ord(ch)
+        units += table[code - 0x20] if 0x20 <= code < 0x7F else _EXTRA.get(ch, 640)
+    return units * size / 1000
 
 
 @dataclass

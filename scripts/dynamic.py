@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .config import Config
+from .config import STAT_KEYS, Config
 from .live.refresh import Source
-from .sections import arcade, languages
+from .sections import arcade, languages, stats
 
 THEMES = ("light", "dark")
 
@@ -43,10 +43,26 @@ def arcade_files(cfg: Config, arcade_dir: Path | None, previous: Path | None, lo
     return {f"arcade-{t}.svg": arcade.placeholder(t) for t in THEMES}
 
 
+def stats_files(cfg: Config, data: dict) -> dict[str, str]:
+    """The four GitHub stats cards for both themes (placeholders for data not fetched yet)."""
+    files: dict[str, str] = {}
+    calendar = stats.Calendar.from_data(data) if data.get("calendar") else None
+    items = languages.shares(data.get("languages", []), cfg.top_languages, cfg.exclude_languages)
+    for t in THEMES:
+        if len(cfg.hide_stats) < len(STAT_KEYS):
+            files[f"stats-{t}.svg"] = (stats.overview(data["stats"], cfg.hide_stats, t, cfg.accent)
+                                       if data.get("stats") else stats.placeholder(t, "Overview"))
+        files[f"streak-{t}.svg"] = (stats.streak(calendar, data.get("created", ""), t, cfg.accent)
+                                    if calendar else stats.placeholder(t, "Contribution streak"))
+        files[f"languages-{t}.svg"] = languages.render(items, t, cfg.accent)
+        files[f"activity-{t}.svg"] = (stats.activity(calendar, t, cfg.accent)
+                                      if calendar else stats.placeholder(t, "Contributions per month"))
+    return files
+
+
 def render(cfg: Config, source: Source, *, arcade_dir: Path | None = None, previous: Path | None = None,
            log=print) -> dict[str, str]:
-    items = languages.shares((source.data or {}).get("languages", []), cfg.top_languages, cfg.exclude_languages)
-    files = {f"languages-{t}.svg": languages.render(items, t) for t in THEMES}
+    files = stats_files(cfg, source.data or {}) if cfg.stats else {}
     if cfg.arcade:
         files.update(arcade_files(cfg, arcade_dir, previous, log))
     return files

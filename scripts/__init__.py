@@ -1,4 +1,4 @@
-"""Retro README generator: standard library only (Python 3.11+)."""
+"""Profile README generator: standard library only (Python 3.11+)."""
 
 from pathlib import Path
 

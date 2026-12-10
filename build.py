@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Retro README builder (Python 3.11+, standard library only).
+"""Profile README builder (Python 3.11+, standard library only).
 
     python build.py               build README.md + static images (offline, deterministic)
     python build.py --check       validate profile.toml and print a checklist
     python build.py --fetch-icons also download skill icons that aren't vendored yet
-    python build.py --live        fetch GitHub languages, render the output-branch images
+    python build.py --live        fetch GitHub stats, render the output-branch images
 
 Everything is generated from profile.toml; see SETUP.md.
 """
@@ -60,11 +60,13 @@ def fetch_icons(cfg_path: Path) -> None:
     cfg = config_mod.load(cfg_path)
     for _, items in cfg.skills:
         for slug, _ in items:
-            if not icons.available(slug):
+            for theme in icons.THEMES:
+                if icons.path_for(slug, theme).exists():
+                    continue
                 try:
-                    print(f"icons: downloaded {icons.fetch(slug).name}")
+                    print(f"icons: downloaded {icons.fetch(slug, theme).name}")
                 except Exception as exc:
-                    print(f"icons: could not fetch '{slug}' ({exc}); a placeholder is shown")
+                    print(f"icons: could not fetch '{slug}' ({theme}: {exc}); a placeholder is shown")
 
 
 def live(cfg, args) -> int:

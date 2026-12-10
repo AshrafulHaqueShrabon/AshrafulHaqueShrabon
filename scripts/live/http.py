@@ -13,7 +13,7 @@ class FetchError(Exception):
 
 
 class HTTP:
-    def __init__(self, user_agent: str = "retro-profile-readme/1.0", timeout: float = 25,
+    def __init__(self, user_agent: str = "profile-readme/1.0", timeout: float = 25,
                  retries: int = 2, pause: float = 2.0) -> None:
         self.user_agent = user_agent
         self.timeout = timeout

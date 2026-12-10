@@ -1,27 +1,29 @@
 """Assemble README.md and its static images from the config.
 
-Static images (buttons, skills) live in assets/generated/ and are committed.
-Dynamic images (top languages, contribution game) are published by the daily
-workflow to the orphan `output` branch and embedded via raw.githubusercontent.com.
+Static images (banner, buttons, skill chips) live in assets/generated/ and are
+committed; their file names end in a fingerprint of the content. Live images (GitHub stats cards, contribution game) are published
+by the daily workflow to the orphan `output` branch and embedded via
+raw.githubusercontent.com.
 """
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 from dataclasses import dataclass, field
 from string import Template
 
-from . import ROOT
-from .config import Config
+from . import ROOT, icons
+from .config import STAT_KEYS, Config
 from .readme_text import attr, html, md_text
-from .sections import buttons, skills
+from .sections import banner, buttons, skills
+from .sections.stats import W as CARD_WIDTH
 
 THEMES = ("light", "dark")
 GENERATED = "assets/generated"
 RAW = "https://raw.githubusercontent.com/{u}/{u}/output/{name}"
-BADGE_COLORS = {"amber": "9A6700", "green": "1A7F37"}  # komarev badge (white text on it)
-LANGUAGES_WIDTH = 420
+BADGE_COLORS = {"purple": "8250DF", "blue": "0969DA", "amber": "9A6700", "green": "1A7F37"}  # white text on it
 GAME_NAMES = {"pacman": "Pac-Man", "breakout": "Breakout", "galaga": "Galaga", "puzzle-bobble": "Puzzle Bobble",
               "bomberman": "Bomberman", "minesweeper": "Minesweeper", "snake": "Snake"}
 
@@ -43,9 +45,8 @@ def link(href: str, inner: str) -> str:
     return f'<a href="{attr(href)}">{inner}</a>'
 
 
-def label(text: str) -> str:
-    """Section label: a small terminal-style prompt, the one retro nod."""
-    return f"### <samp>&gt; {html(text)}</samp>"
+def heading(text: str) -> str:
+    return f"## {html(text)}"
 
 
 def rows(items: list[str], most: int = 5) -> str:
@@ -58,29 +59,43 @@ def rows(items: list[str], most: int = 5) -> str:
     return "<p>\n" + "\n<br>\n".join(lines) + "\n</p>"
 
 
+def svg_width(svg: str) -> str:
+    start = svg.index('width="') + 7
+    return svg[start:svg.index('"', start)]
+
+
 class Assembler:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self.out = Build(readme="")
 
     def static_pair(self, stem: str, render) -> tuple[str, str]:
+        paths = []
         for theme in THEMES:
-            self.out.static[f"{stem}-{theme}.svg"] = render(theme)
-        return tuple(f"{GENERATED}/{stem}-{theme}.svg" for theme in THEMES)
+            svg = render(theme)
+            # The file name carries a fingerprint of the content: a changed image gets a new name,
+            # so browsers, editor previews and GitHub never keep showing a stale cached copy.
+            name = f"{stem}-{theme}.{hashlib.sha256(svg.encode('utf-8')).hexdigest()[:8]}.svg"
+            self.out.static[name] = svg
+            paths.append(f"{GENERATED}/{name}")
+        return tuple(paths)
 
     def dynamic_pair(self, stem: str) -> tuple[str, str]:
         names = [f"{stem}-{theme}.svg" for theme in THEMES]
         self.out.dynamic += names
         return tuple(RAW.format(u=self.cfg.github_username, name=n) for n in names)
 
-    def button(self, stem: str, glyph: str, text: str, href: str, alt: str) -> str:
-        light, dark = self.static_pair(f"btn-{stem}", lambda t: buttons.render(glyph, text, t, self.cfg.accent, alt))
+    def button(self, stem: str, glyph: str, text: str, href: str, alt: str, site: str = "") -> str:
+        light, dark = self.static_pair(
+            f"btn-{stem}", lambda t: buttons.render(glyph, text, t, self.cfg.accent, alt, site=site))
         return link(href, picture(light, dark, alt, buttons.WIDTH))
 
     # ── blocks ──
     def header(self) -> str:
         c = self.cfg
-        lines = [f"# {md_text(c.display_name)}"]
+        light, dark = self.static_pair("banner", lambda t: banner.render(c.display_name, t))
+        width = svg_width(self.out.static[light.rsplit("/", 1)[1]])
+        lines = [f"<p>{picture(light, dark, c.display_name, width)}</p>"]
         if c.headline:
             lines.append(f"<samp>{html(' | '.join(c.headline))}</samp>")
         return "\n\n".join(lines)
@@ -94,30 +109,47 @@ class Assembler:
             items.append(self.button("linkedin", "linkedin", "LinkedIn", c.linkedin, "LinkedIn profile"))
         if c.website:
             items.append(self.button("website", "website", c.website_label, c.website, c.website_label))
-        return rows(items)
+        return f"{heading('Contact')}\n\n{rows(items)}" if items else ""
 
-    def bio(self) -> str:
-        return md_text(self.cfg.bio) if self.cfg.bio else ""
+    def about(self) -> str:
+        return f"{heading('About me')}\n\n{md_text(self.cfg.about)}" if self.cfg.about else ""
 
     def profiles(self) -> str:
-        items = [self.button(p.key, "code", p.label, p.url, f"{p.label} profile ({p.handle})")
+        items = [self.button(p.key, "code", p.label, p.url, f"{p.label} profile ({p.handle})", site=p.key)
                  for p in self.cfg.profiles]
-        return f"{label('competitive programming')}\n\n{rows(items)}" if items else ""
+        return f"{heading('Competitive programming')}\n\n{rows(items)}" if items else ""
 
     def skills(self) -> str:
-        c = self.cfg
-        if not c.skills:
+        if not self.cfg.skills:
             return ""
-        light, dark = self.static_pair("skills", lambda t: skills.render(c.skills, t))
-        width = re.search(r'width="([\d.]+)"', self.out.static["skills-light.svg"]).group(1)
-        return f"{label('skills')}\n\n<p>{picture(light, dark, skills.alt_text(c.skills), width)}</p>"
+        blocks = [heading("Skills")]
+        for group, items in self.cfg.skills:
+            chips = []
+            for slug, override in items:
+                stem = f"skill-{slug}" + (f"-{re.sub(r'[^a-z0-9]+', '-', override.lower()).strip('-')}"
+                                          if override else "")
+                light, dark = self.static_pair(stem, lambda t, s=slug, o=override: skills.render(s, o, t))
+                chip = picture(light, dark, skills.name(slug, override), skills.width(slug, override))
+                href = icons.link(slug, self.cfg.skill_links)
+                chips.append(link(href, chip) if href else chip)
+            blocks.append(f"<p><b>&gt; {html(skills.title(group))}</b><br>\n" + "\n".join(chips) + "\n</p>")
+        return "\n\n".join(blocks)
 
-    def languages(self) -> str:
-        if not self.cfg.github_username:
+    def stats(self) -> str:
+        c = self.cfg
+        if not (c.stats and c.github_username):
             return ""
-        light, dark = self.dynamic_pair("languages")
-        alt = "Top languages across my public repositories (updated daily)"
-        return f"{label('top languages')}\n\n<p>{picture(light, dark, alt, LANGUAGES_WIDTH)}</p>"
+        cards = []
+        if len(c.hide_stats) < len(STAT_KEYS):
+            cards.append(("stats", "GitHub overview: commits, pull requests, issues, stars, repositories, "
+                                   "followers (updated daily)"))
+        cards += [("streak", "Contribution streak: total contributions, current and longest streak (updated daily)"),
+                  ("languages", "Top languages across my repositories by code size (updated daily)"),
+                  ("activity", "Contributions per month over the last 12 months (updated daily)")]
+        pictures = [picture(*self.dynamic_pair(stem), alt, CARD_WIDTH) for stem, alt in cards]
+        # One paragraph, two cards per line: the gap between rows then matches the gap between cards.
+        pairs = ["\n".join(pictures[i:i + 2]) for i in range(0, len(pictures), 2)]
+        return heading("GitHub stats") + "\n\n<p>\n" + "\n<br>\n".join(pairs) + "\n</p>"
 
     def arcade(self) -> str:
         c = self.cfg
@@ -138,8 +170,8 @@ class Assembler:
 
 def build(cfg: Config) -> Build:
     a = Assembler(cfg)
-    blocks = {"header": a.header(), "contact": a.contact(), "bio": a.bio(), "profiles": a.profiles(),
-              "skills": a.skills(), "languages": a.languages(), "arcade": a.arcade(), "counter": a.counter()}
+    blocks = {"header": a.header(), "contact": a.contact(), "about": a.about(), "profiles": a.profiles(),
+              "skills": a.skills(), "stats": a.stats(), "arcade": a.arcade(), "counter": a.counter()}
     template = Template((ROOT / "templates" / "readme.md.tmpl").read_text(encoding="utf-8"))
     text = template.substitute(blocks)
     while "\n\n\n" in text:

@@ -1,39 +1,51 @@
-"""Skills: one compact image, a label column plus rows of icon tiles."""
+"""Skills: one chip per skill (icon tile + name), grouped in labeled rows.
+
+Each chip is its own small image, so a row wraps like text on narrow screens
+instead of shrinking into an unreadable strip. The label is pinned with
+textLength to the width estimated for GitHub's system font, so the chip fits
+its text on every platform.
+"""
 
 from __future__ import annotations
 
 from .. import icons
-from ..style import THEMES, Doc
-from ..svg import esc
+from ..style import THEMES, Doc, text_width
+from ..svg import esc, num, rect
 
-TILE, GAP = 30, 6
-LABEL_W = 108
-ROW_H = TILE + 8
-PER_ROW = 8
-FULL_NAMES = {"ml": "Machine Learning", "ai": "Artificial Intelligence"}
+HEIGHT, ICON = 30, 20
+PAD = (HEIGHT - ICON) / 2      # icon inset, all sides
+GAP, RIGHT = 7, 11             # icon → text, text → edge
+FONT, WEIGHT = 13, 600
 
 
-def names(items: list[tuple[str, str | None]]) -> list[str]:
-    return [FULL_NAMES.get(icons.canonical(s), icons.label(s, o)) for s, o in items]
+def name(slug: str, override: str | None) -> str:
+    return icons.label(slug, override)
+
+
+def width(slug: str, override: str | None) -> int:
+    return round(PAD + ICON + GAP + text_width(name(slug, override), FONT, WEIGHT) + RIGHT + 0.5)
+
+
+def render(slug: str, override: str | None, theme: str) -> str:
+    t = THEMES[theme]
+    label = name(slug, override)
+    w = width(slug, override)
+    text_x = PAD + ICON + GAP
+    span = w - RIGHT - text_x
+    doc = Doc(w, HEIGHT, label)
+    body = [
+        rect(0.5, 0.5, w - 1, HEIGHT - 1, rx=7, fill=t.surface, stroke=t.border),
+        icons.embed(slug, PAD, PAD, ICON, theme),
+        f'<text class="s" x="{num(text_x)}" y="{HEIGHT / 2}" dominant-baseline="central" font-size="{FONT}" '
+        f'font-weight="{WEIGHT}" fill="{t.text}" textLength="{num(span)}" lengthAdjust="spacing">{esc(label)}</text>',
+    ]
+    return doc.render("".join(body))
 
 
 def alt_text(groups: list[tuple[str, list[tuple[str, str | None]]]]) -> str:
-    return "Skills. " + " ".join(f"{label.title()}: {', '.join(names(items))}." for label, items in groups)
+    return "Skills. " + " ".join(f"{title(g)}: {', '.join(name(s, o) for s, o in items)}." for g, items in groups)
 
 
-def render(groups: list[tuple[str, list[tuple[str, str | None]]]], theme: str) -> str:
-    t = THEMES[theme]
-    widest = max(min(len(items), PER_ROW) for _, items in groups)
-    rows = sum((len(items) + PER_ROW - 1) // PER_ROW for _, items in groups)
-    doc = Doc(LABEL_W + widest * (TILE + GAP) - GAP, rows * ROW_H - (ROW_H - TILE), alt_text(groups))
-    body, y = [], 0.0
-    for label, items in groups:
-        body.append(f'<text class="m" x="0" y="{y + TILE / 2}" dominant-baseline="central" font-size="12" '
-                    f'fill="{t.muted}">{esc(label.lower())}</text>')
-        for start in range(0, len(items), PER_ROW):
-            for i, (slug, override) in enumerate(items[start:start + PER_ROW]):
-                tile = icons.embed(slug, LABEL_W + i * (TILE + GAP), y, TILE)
-                name = FULL_NAMES.get(icons.canonical(slug), icons.label(slug, override))
-                body.append(f"<g><title>{esc(name)}</title>{tile}</g>")
-            y += ROW_H
-    return doc.render("".join(body))
+def title(group: str) -> str:
+    """Row title in sentence case: 'tools & platforms' → 'Tools & platforms'."""
+    return group[:1].upper() + group[1:]

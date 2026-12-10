@@ -1,4 +1,4 @@
-"""Refresh the live data (GitHub languages) with last-known-good fallback.
+"""Refresh the live data (GitHub stats, languages, calendar) with last-known-good fallback.
 
 Preference: fresh fetch → cached data from an earlier successful run (same
 user only) → placeholder image. Nothing ever renders as an error image.
@@ -15,7 +15,7 @@ from ..config import Config
 from . import github
 from .http import HTTP, FetchError
 
-CACHE_VERSION = 2
+CACHE_VERSION = 3  # 3: stats + calendar added to the GitHub data
 
 
 @dataclass
@@ -51,18 +51,18 @@ def refresh(cfg: Config, cache: dict, *, offline: bool, http: HTTP | None = None
             if not token:
                 raise FetchError("no GITHUB_TOKEN available")
             data = github.fetch(cfg.github_username, token, http or HTTP(
-                user_agent=f"profile-readme (+https://github.com/{cfg.github_username})"))
+                user_agent=f"profile-readme (+https://github.com/{cfg.github_username})"), now)
             fetched, fresh = stamp, True
-            log("  [live]  github languages: ok")
+            log("  [live]  github stats: ok")
         except FetchError as exc:
-            log(f"  [cache] github languages: fetch failed ({exc})")
+            log(f"  [cache] github stats: fetch failed ({exc})")
         except (KeyError, TypeError, ValueError) as exc:  # a changed API shape
-            log(f"  [cache] github languages: unexpected data ({type(exc).__name__}: {exc})")
+            log(f"  [cache] github stats: unexpected data ({type(exc).__name__}: {exc})")
     if data is None and old:
         data, fetched = old.get("data"), old.get("fetched")
-        log(f"  [cache] github languages: using data from {fetched}")
+        log(f"  [cache] github stats: using data from {fetched}")
     elif data is None:
-        log("  [none]  github languages: no data yet (placeholder shown)")
+        log("  [none]  github stats: no data yet (placeholders shown)")
     out = {"version": CACHE_VERSION, "updated": stamp, "sources": {}}
     if data is not None:
         out["sources"]["github"] = {"fetched": fetched, "data": data}

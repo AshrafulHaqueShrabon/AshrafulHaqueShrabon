@@ -20,15 +20,18 @@ PLATFORM_LABELS = {
     "hackerrank": "HackerRank", "beecrowd": "beecrowd", "cses": "CSES", "vjudge": "vjudge",
 }
 ARCADE_GAMES = ("pacman", "breakout", "galaga", "puzzle-bobble", "bomberman", "minesweeper", "snake")
-ACCENTS = ("amber", "green")
+ACCENTS = ("purple", "blue", "amber", "green")
+# Overview tiles of the GitHub stats card, in display order (github.hide_stats removes some).
+STAT_KEYS = ("commits", "pull_requests", "issues", "stars", "repositories", "followers")
 GITHUB_USER_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
 
 KNOWN = {
-    "profile": {"name", "github_username", "headline", "bio"},
+    "profile": {"name", "github_username", "headline", "about", "bio"},
     "contact": {"email", "linkedin", "website", "website_label"},
     "profiles": set(PLATFORMS),
     "skills": None,  # free-form groups
-    "github": {"top_languages", "exclude_languages"},
+    "skill_links": None,  # free-form: icon ID → URL
+    "github": {"stats", "hide_stats", "top_languages", "exclude_languages"},
     "display": {"accent", "arcade", "visitor_counter"},
 }
 
@@ -54,16 +57,19 @@ class Config:
     name: str = ""
     github_username: str = ""
     headline: list[str] = field(default_factory=list)
-    bio: str = ""
+    about: str = ""
     email: str = ""
     linkedin: str = ""
     website: str = ""
     website_label: str = "Website"
     profiles: list[Profile] = field(default_factory=list)
     skills: list[tuple[str, list[tuple[str, str | None]]]] = field(default_factory=list)
+    skill_links: dict[str, str] = field(default_factory=dict)   # extra / replacement chip links
+    stats: bool = True
+    hide_stats: list[str] = field(default_factory=list)
     top_languages: int = 5
     exclude_languages: list[str] = field(default_factory=list)
-    accent: str = "amber"
+    accent: str = "purple"
     arcade: str = "pacman"
     visitor_counter: bool = False
     issues: list[Issue] = field(default_factory=list)
@@ -136,6 +142,7 @@ def load(path: str | Path) -> Config:
     _contact(cfg, data.get("contact", {}))
     _profiles(cfg, data.get("profiles", {}))
     _skills(cfg, data.get("skills", {}))
+    _skill_links(cfg, data.get("skill_links", {}))
     _github(cfg, data.get("github", {}))
     _display(cfg, data.get("display", {}))
     return cfg
@@ -154,7 +161,7 @@ def _profile(cfg: Config, d: dict) -> None:
         user = user.rstrip("/").rsplit("/", 1)[-1]
         cfg.info("profile.github_username", f"took '{user}' from the URL you entered")
     if not user:
-        cfg.error("profile.github_username", "empty — top languages and the contribution game need it "
+        cfg.error("profile.github_username", "empty — GitHub stats and the contribution game need it "
                                              "(they are hidden until you add it)")
     elif not GITHUB_USER_RE.match(user):
         cfg.error("profile.github_username", f"'{user}' isn't a valid GitHub username")
@@ -164,9 +171,13 @@ def _profile(cfg: Config, d: dict) -> None:
     cfg.headline = _str_list(cfg, d, "headline", "profile.headline")
     if len(" | ".join(cfg.headline)) > 90:
         cfg.warn("profile.headline", "long headline; it wraps to two lines (90 characters or fewer fits one)")
-    cfg.bio = " ".join(_str(cfg, d, "bio", "profile.bio").split())
-    if not cfg.bio:
-        cfg.info("profile.bio", "empty — a 1–2 sentence summary helps readers (optional)")
+    about = _str(cfg, d, "about", "profile.about")
+    if not about and d.get("bio"):  # older name of the same setting
+        about = _str(cfg, d, "bio", "profile.bio")
+        cfg.info("profile.bio", "is now called profile.about; it still works")
+    cfg.about = " ".join(about.split())
+    if not cfg.about:
+        cfg.info("profile.about", "empty — a short paragraph about you helps readers (optional)")
 
 
 def _contact(cfg: Config, d: dict) -> None:
@@ -235,20 +246,53 @@ def _skills(cfg: Config, d: dict) -> None:
             cfg.skills.append((group.replace("_", " "), parsed))
 
 
+def _skill_links(cfg: Config, d: dict) -> None:
+    if not isinstance(d, dict):
+        cfg.error("skill_links", 'should be lines like rust = "https://www.rust-lang.org/"')
+        return
+    for slug, url in d.items():
+        path = f"skill_links.{slug}"
+        if not isinstance(url, str):
+            cfg.error(path, "should be a URL in quotes")
+            continue
+        url = url.strip()
+        if url and "://" not in url:
+            url = "https://" + url
+        problem = urls.check_web_url(url, None) if url else None
+        if problem:
+            cfg.error(path, f"{problem} — the chip keeps its default link")
+            continue
+        cfg.skill_links[slug.strip().lower()] = url   # "" removes the link
+
+
 def _github(cfg: Config, d: dict) -> None:
+    stats = d.get("stats", True)
+    if not isinstance(stats, bool):
+        cfg.error("github.stats", "should be true or false (no quotes)")
+        stats = True
+    cfg.stats = stats
+    hidden = []
+    for key in _str_list(cfg, d, "hide_stats", "github.hide_stats"):
+        if key.lower() in STAT_KEYS:
+            hidden.append(key.lower())
+        else:
+            cfg.error("github.hide_stats", f"'{key}' isn't one of: {', '.join(STAT_KEYS)}")
+    if len(hidden) == len(STAT_KEYS):
+        cfg.warn("github.hide_stats", "every overview number is hidden; the overview card is left out")
+    cfg.hide_stats = hidden
     top = d.get("top_languages", 5)
-    if isinstance(top, bool) or not isinstance(top, int) or not 1 <= top <= 8:
-        cfg.error("github.top_languages", "should be a number from 1 to 8")
+    if isinstance(top, bool) or not isinstance(top, int) or not 1 <= top <= 6:
+        cfg.error("github.top_languages", "should be a number from 1 to 6")
         top = 5
     cfg.top_languages = top
     cfg.exclude_languages = _str_list(cfg, d, "exclude_languages", "github.exclude_languages")
 
 
 def _display(cfg: Config, d: dict) -> None:
-    accent = _str(cfg, d, "accent", "display.accent", "amber").lower()
+    accent = _str(cfg, d, "accent", "display.accent", "purple").lower()
     if accent not in ACCENTS:
-        cfg.error("display.accent", f"'{accent}' must be \"amber\" or \"green\" (using amber)")
-        accent = "amber"
+        cfg.error("display.accent", f"'{accent}' must be one of: {', '.join(ACCENTS)} (using purple)")
+        accent = "purple"
     cfg.accent = accent
     arcade = _str(cfg, d, "arcade", "display.arcade", "pacman").lower()
     if arcade and arcade not in ARCADE_GAMES:

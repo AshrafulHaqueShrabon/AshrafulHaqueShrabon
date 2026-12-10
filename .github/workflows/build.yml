@@ -1,0 +1,57 @@
+# Rebuilds README.md and its static images whenever profile.toml (or the
+# generator) changes, e.g. after editing profile.toml on github.com. See SETUP.md.
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - profile.toml
+      - build.py
+      - scripts/**
+      - templates/**
+      - assets/icons/**
+      - assets/fonts/**
+      - .github/workflows/build.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write            # commit the rebuilt README to this repository only
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check profile.toml
+        # Prints the checklist in the log. Problems hide the affected element; they never break the README.
+        run: python3 build.py --check || true
+
+      - name: Download new skill icons and rebuild README.md
+        run: python3 build.py --fetch-icons
+
+      - name: Commit the result
+        run: |
+          # If the branch moved on during the build (two quick edits), rebuild on top of it.
+          for attempt in 1 2 3; do
+            git add -A README.md assets
+            if git diff --cached --quiet; then
+              echo "README.md is already up to date."
+              exit 0
+            fi
+            git -c user.name="github-actions[bot]" \
+                -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                commit -q -m "Rebuild README from profile.toml"
+            git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            echo "The branch changed during the build; rebuilding on top of it."
+            git fetch -q origin "${GITHUB_REF_NAME}"
+            git reset -q --hard FETCH_HEAD
+            python3 build.py --fetch-icons
+          done
+          exit 1

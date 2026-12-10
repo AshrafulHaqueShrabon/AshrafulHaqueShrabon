@@ -1,10 +1,12 @@
 # Setup guide
 
-This folder generates a concise, CV-style GitHub profile README: your name and
-headline, contact and coding-profile buttons, skills, your top languages and a
-small contribution game. Everything comes from one file, **`profile.toml`**.
-`build.py` turns it into `README.md` plus a few small images, and two GitHub
-workflows keep the live parts (top languages, game) fresh every day.
+This folder generates a clean, CV-style GitHub profile README: your name as a
+racing-style title banner in Red Bull Racing colors, an About me paragraph, a
+Contact section with buttons, coding-profile buttons with each site's logo, skills that link
+to their websites, a GitHub stats section and a small contribution game.
+Everything comes from one file, **`profile.toml`**. `build.py` turns it into
+`README.md` plus a few small images, and two GitHub workflows keep the live
+parts (GitHub stats, game) fresh every day.
 
 > **Everything in your README is public**, including your email address.
 > Spam bots read GitHub profiles. Consider an address you don't mind sharing.
@@ -16,25 +18,29 @@ workflows keep the live parts (top languages, game) fresh every day.
   That's all for the website method below. (Working on your own computer
   instead also needs Python 3.11+ and Git.)
 
-## 2. First-time setup (website only, no commands)
+## 2. First-time setup
 
-1. In your profile repository on github.com, click **Add file → Upload files**.
-2. Drag in `README.md`, `profile.toml`, `build.py`, `SETUP.md` and the folders
-   `assets`, `scripts`, `templates` and `.github`. This replaces your old
-   `README.md`; the old version stays in the file's *History*.
-3. Click **Commit changes**.
-4. Open the **Actions** tab. **build** runs first, then **live**. Wait until
-   both show a green check (a few minutes).
-5. Open your profile page. Top languages and the game show as broken images
-   until **live** has finished once; after that everything appears.
+The repository must contain `README.md`, `profile.toml`, `build.py`, `SETUP.md`
+and the folders `assets`, `scripts`, `templates` and **`.github`**.
+
+> **Don't lose `.github`.** It holds the two workflows that create the live
+> images. Its name starts with a dot, so file managers hide it and drag-and-drop
+> uploads often skip it. Without it the GitHub stats and the game stay blank.
+> Pushing with Git includes it automatically.
+
+1. Push (or upload) the files to your profile repository.
+2. Open the **Actions** tab. **build** and **live** run on their own after the
+   push; wait until both show a green check (a few minutes).
+3. Open your profile page. The GitHub stats and the game come from **live**;
+   until it has finished once, those images are missing.
 
 **What the two workflows do.** They are small automated jobs (GitHub
 Actions, free for public repositories) that run on GitHub's computers:
 - **build** runs whenever you change `profile.toml`, and rebuilds `README.md`
   and its pictures.
-- **live** runs once a day, and redraws the top-languages bar and the game. It
-  stores them in a separate branch named `output`, so your main files don't
-  change daily.
+- **live** runs once a day (and after changes to `profile.toml`), and redraws
+  the GitHub stats cards and the game. It stores them in a separate branch
+  named `output`, so your main files don't change daily.
 
 Both workflow files contain `permissions: contents: write`. That lets them save
 files in this repository only; they can't touch your other repositories or your
@@ -58,20 +64,23 @@ whatever uses it.
 
 | Field | What to enter | Example | Where it appears |
 |---|---|---|---|
-| `profile.name` | Your name, exactly as it should look | `"Ada Lovelace"` | Page title |
-| `profile.github_username` | Your GitHub username | `"octocat"` | Needed for top languages, the game and the visitor counter |
-| `profile.headline` | Short parts, joined with ` \| ` | `["Competitive programmer", "C++ · Python"]` | Line under your name (≤ 90 characters keeps it on one line) |
-| `profile.bio` | Optional 1–2 sentence summary, plain text | `"CS student who…"` | Under the contact buttons |
-| `contact.email` | Email address | `"you@example.com"` | Email button (public!) |
+| `profile.name` | Your name; the last word is drawn in red, and an alias in `[brackets]` at the end becomes a yellow badge | `"ADA LOVELACE [ADA]"` | Title banner |
+| `profile.github_username` | Your GitHub username | `"octocat"` | Needed for GitHub stats, the game and the visitor counter |
+| `profile.headline` | Optional short parts, joined with ` \| ` | `["ML research", "C++"]` | Line under the banner (`[]` hides it) |
+| `profile.about` | A paragraph about you, plain text | `"""I'm a CS student…"""` | *About me* section |
+| `contact.email` | Email address | `"you@example.com"` | Email button in *Contact* (public!) |
 | `contact.linkedin` | LinkedIn profile URL | `"https://www.linkedin.com/in/you"` | LinkedIn button |
 | `contact.website` | Website URL | `"https://your-site.com"` | Website button |
 | `contact.website_label` | Text on that button, ≤ 11 characters | `"Portfolio"` | Website button |
-| `profiles.<site>` | Full profile URL (Codeforces, AtCoder, LeetCode, CodeChef, HackerRank, beecrowd, CSES, vjudge) | `"https://codeforces.com/profile/you"` | One button each under *competitive programming*, in file order |
-| `skills.<group>` | Icon IDs, one row per group | `languages = ["c", "cpp", "py"]` | *skills* (the group name is the row label) |
-| `github.top_languages` | 1–8 | `5` | *top languages*; the rest is grouped as "Other" |
-| `github.exclude_languages` | Languages to leave out | `["Jupyter Notebook"]` | *top languages* |
-| `display.accent` | `"amber"` or `"green"` | `"amber"` | Button icons and the game's colors |
-| `display.arcade` | `"pacman"`, `"breakout"`, `"galaga"`, `"puzzle-bobble"`, `"bomberman"`, `"minesweeper"`, `"snake"`, or `""` to hide | `"pacman"` | Game strip at the bottom |
+| `profiles.<site>` | Full profile URL (Codeforces, AtCoder, LeetCode, CodeChef, HackerRank, beecrowd, CSES, vjudge) | `"https://codeforces.com/profile/you"` | One button each under *Competitive programming*, in file order |
+| `skills.<group>` | Icon IDs, one row per group | `languages = ["c", "cpp", "py"]` | *Skills*; the group name is the row title, shown as "> Languages" |
+| `skill_links.<id>` | Optional: the website a skill chip opens (`""` removes the link) | `rust = "https://www.rust-lang.org/"` | *Skills* |
+| `github.stats` | `true` / `false` | `true` | The whole *GitHub stats* section |
+| `github.hide_stats` | Overview numbers to leave out: `commits`, `pull_requests`, `issues`, `stars`, `repositories`, `followers` | `["issues"]` | *Overview* card |
+| `github.top_languages` | 1–6 | `5` | *Top languages* card; the rest is grouped as "Other" |
+| `github.exclude_languages` | Languages to leave out | `["Jupyter Notebook"]` | *Top languages* card |
+| `display.accent` | `"purple"`, `"blue"`, `"amber"` or `"green"` | `"purple"` | Button icons, charts and the game's colors |
+| `display.arcade` | `"pacman"`, `"breakout"`, `"galaga"`, `"puzzle-bobble"`, `"bomberman"`, `"minesweeper"`, `"snake"`, or `""` to hide | `"pacman"` | Game strip under the stats |
 | `display.visitor_counter` | `true` / `false` | `true` | "Profile views" badge at the very bottom |
 
 Profile URLs are flexible: missing `https://`, `www.`, trailing slashes and
@@ -79,7 +88,13 @@ Profile URLs are flexible: missing `https://`, `www.`, trailing slashes and
 
 ## 5. How to…
 
-**Change the accent color.** Set `display.accent = "green"` (or `"amber"`) and push.
+**Change your name or alias.** Edit `profile.name`. The banner draws Latin
+letters, digits and punctuation in a racing italic (Saira ExtraBold Italic),
+identical for every visitor: navy (light blue in dark mode) with the last word
+in red, and the alias on a yellow badge. A name with other characters is drawn
+in the system font instead. The colors live in `RACING` in `scripts/style.py`.
+
+**Change the accent color.** Set `display.accent` and push.
 
 **Change or hide the game.** Set `display.arcade` to another game, or `""` to
 hide it, and push. Games come from
@@ -88,41 +103,58 @@ hide it, and push. Games come from
 recolored to your accent.
 
 **Add or remove profile buttons.** Add or delete lines under `[profiles]`. The
-buttons follow the order of the lines.
+buttons follow the order of the lines. Each shows its site's logo from
+`assets/icons/judges/` (see the README there for sources).
 
-**Add skills.** Use icon IDs from the *Icons List* on
+**Add skills.** Each skill is a chip with its icon and name, in the order you
+list them. Use icon IDs from the *Icons List* on
 [skillicons.dev](https://skillicons.dev), e.g. `"rust"`, `"docker"`, `"linux"`.
 Short aliases work (`py`, `js`, `ts`, `sklearn`). Notes:
-- `"ml"` and `"ai"` are this project's own tiles. On skillicons, `ai` means
-  Adobe Illustrator; write `"illustrator"` if you want that.
-- `"numpy"` and `"pandas"` come from devicon.
+- This project adds its own IDs: `"ml"`, `"ai"`, `"cp"` (competitive
+  programming), `"robotics"`, `"sql"`, `"codex"`, `"claudecode"`,
+  `"geminicli"`, `"jupyter"`, `"duolingo"`, `"numpy"` and `"pandas"`.
+- On skillicons, `ai` means Adobe Illustrator; write `"illustrator"` if you want that.
 - New icons are downloaded once (`python build.py --fetch-icons`, or
   automatically by the build workflow); until then a "?" tile is shown.
 - `--check` rejects unknown IDs. skillicons itself would silently show a blank tile.
-- A custom hover label looks like `"cpp:C++17"`. A new row is a new line,
-  e.g. `databases = ["postgres"]`.
+- Custom chip text looks like `"cpp:C++17"`. A new row is a new line, e.g.
+  `databases = ["postgres"]`; quote names with spaces or `&`, e.g.
+  `"tools & platforms" = [...]`.
+- Each chip links to the skill's website: the official site or reference docs,
+  or the Wikipedia article for fields like ML and robotics. Common skills have a
+  link built in (`--check` lists any without one); add or change one under
+  `[skill_links]`, e.g. `rust = "https://www.rust-lang.org/"`.
 
-**Include private repositories in top languages (optional token).**
+**Hide some GitHub stats.** List them in `github.hide_stats`, e.g.
+`hide_stats = ["issues", "pull_requests"]`, or set `github.stats = false` to
+hide the whole section.
+
+**Include private repositories in GitHub stats (optional token).**
 1. On GitHub: *Settings → Developer settings → Personal access tokens → Tokens
    (classic) → Generate new token*. Select the **`repo`** and **`read:user`**
    scopes and set an expiry date.
 2. In your profile repository: *Settings → Secrets and variables → Actions →
    New repository secret*, named **`PROFILE_PAT`**, with the token as its value.
 3. Renew the token before it expires. Until then the workflows quietly fall
-   back to the built-in token, which only sees public repositories.
+   back to the built-in token, which only sees public data.
+
+Private contributions count in the streak and monthly numbers only if
+*Include private contributions on my profile* is on in your GitHub profile
+settings.
 
 **Change the layout.** The section order lives in `templates/readme.md.tmpl`;
-colors and sizes live in `scripts/style.py`.
+colors live in `scripts/style.py`, and each section's drawing in
+`scripts/sections/`.
 
 ## 6. Troubleshooting
+
+**GitHub stats or the game are blank.** They come from the `output` branch,
+which the **live** workflow creates. Check that `.github/workflows/` exists in
+your repository (see section 2), then open *Actions → live → Run workflow*.
 
 **Images look out of date.** GitHub caches images (its camo proxy, and
 raw.githubusercontent.com for 5 minutes). Wait a few minutes and hard-refresh
 (`Ctrl+Shift+R`). Live images change once a day.
-
-**Broken images right after the first push.** Top languages and the game come
-from the `output` branch, which exists only after the **live** workflow has run
-once. Run it from the Actions tab.
 
 **The daily refresh stopped.** In public repositories, GitHub disables
 scheduled workflows after **60 days without repository activity** (it usually
@@ -136,8 +168,8 @@ does, open *Settings → Actions → General → Workflow permissions*, choose
 *Read and write permissions*, and run the workflow again.
 
 **GitHub's API or the game generator fails.** Nothing breaks: the last
-successful image is kept, from `cache/live.json` and the previous files on the
-`output` branch. Before the very first success, a quiet "appears after the
+successful images are kept, from `cache/live.json` and the previous files on
+the `output` branch. Before the very first success, a quiet "appears after the
 first daily update" placeholder is shown instead.
 
 **A "?" tile in skills.** That icon isn't downloaded yet. Run
@@ -147,22 +179,24 @@ first daily update" placeholder is shown instead.
 
 Builds and workflows never need these.
 
-```bash
-bash scripts/dev/setup_dev.sh                    # .venv with Playwright + Chromium, PyYAML
-python3 -m unittest discover -s tests -t .       # unit tests (standard library, offline)
-.venv/bin/python scripts/dev/preview.py mine     # screenshots of YOUR README → preview/mine/ (offline)
-.venv/bin/python scripts/dev/preview.py readme   # the fictional demo, via GitHub's renderer → preview/
-```
-
-`examples/demo.toml` is a fully fictional profile that shows every section.
+`scripts/dev/vendor_font.py` extracts a font's glyph outlines into
+`assets/fonts/*.json` (needs `pip install fonttools uharfbuzz`). The banner
+draws its text from those outlines, because images in a README can't load web
+fonts. Run it only to switch the banner to another typeface (then set `FONT` in
+`scripts/sections/banner.py`); the script's docstring shows the command,
+including variable-font settings like `--axis wght=800 --axis wdth=112.5`.
 
 ## 8. What this depends on
 
 | Dependency | Used for | If it goes down |
 |---|---|---|
 | GitHub Actions + `actions/checkout` (pinned SHA) | Running the workflows | Nothing updates; the README keeps its last images |
-| raw.githubusercontent.com | Serving the live images from the `output` branch | Top languages and the game don't load; everything else does |
-| GitHub GraphQL API | Top languages | Last-known-good image; a placeholder before the first success |
+| raw.githubusercontent.com | Serving the live images from the `output` branch | GitHub stats and the game don't load; everything else does |
+| GitHub GraphQL API | GitHub stats | Last-known-good images; placeholders before the first success |
 | abozanona/pacman-contribution-graph v5.3.2 / Platane/snk v3.5.0 (pinned SHAs) | The contribution game | Previous game kept; a placeholder before the first success |
-| skillicons.dev, devicon (only when adding icons) | Downloading a new icon once | "?" tile for the new icon; existing icons are committed |
+| skillicons.dev, devicon, Simple Icons (only when adding icons) | Downloading a new icon once | "?" tile for the new icon; existing icons are committed |
 | komarev.com (only if `visitor_counter = true`) | "Profile views" badge | The badge doesn't load; set it to `false` |
+
+The banner's typeface (Saira) is vendored under the SIL Open Font License; see
+`assets/fonts/`. Coding-site logos come from Simple Icons (CC0) and the sites
+themselves; see `assets/icons/README.md`.
