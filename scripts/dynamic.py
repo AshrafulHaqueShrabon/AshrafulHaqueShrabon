@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .config import STAT_KEYS, Config
 from .live.refresh import Source
-from .sections import arcade, languages, stats
+from .sections import arcade, f1, languages, stats
 
 THEMES = ("light", "dark")
 
@@ -48,15 +48,23 @@ def stats_files(cfg: Config, data: dict) -> dict[str, str]:
     files: dict[str, str] = {}
     calendar = stats.Calendar.from_data(data) if data.get("calendar") else None
     items = languages.shares(data.get("languages", []), cfg.top_languages, cfg.exclude_languages)
+    if cfg.design == "f1":
+        cards = dict(overview=lambda t: f1.overview(data["stats"], cfg.hide_stats, t),
+                     streak=lambda t: f1.streak(calendar, data.get("created", ""), t),
+                     languages=lambda t: f1.top_languages(items, t),
+                     activity=lambda t: f1.activity(calendar, t), placeholder=f1.placeholder)
+    else:
+        cards = dict(overview=lambda t: stats.overview(data["stats"], cfg.hide_stats, t, cfg.accent),
+                     streak=lambda t: stats.streak(calendar, data.get("created", ""), t, cfg.accent),
+                     languages=lambda t: languages.render(items, t, cfg.accent),
+                     activity=lambda t: stats.activity(calendar, t, cfg.accent), placeholder=stats.placeholder)
+    empty = cards["placeholder"]
     for t in THEMES:
         if len(cfg.hide_stats) < len(STAT_KEYS):
-            files[f"stats-{t}.svg"] = (stats.overview(data["stats"], cfg.hide_stats, t, cfg.accent)
-                                       if data.get("stats") else stats.placeholder(t, "Overview"))
-        files[f"streak-{t}.svg"] = (stats.streak(calendar, data.get("created", ""), t, cfg.accent)
-                                    if calendar else stats.placeholder(t, "Contribution streak"))
-        files[f"languages-{t}.svg"] = languages.render(items, t, cfg.accent)
-        files[f"activity-{t}.svg"] = (stats.activity(calendar, t, cfg.accent)
-                                      if calendar else stats.placeholder(t, "Contributions per month"))
+            files[f"stats-{t}.svg"] = cards["overview"](t) if data.get("stats") else empty(t, "Overview")
+        files[f"streak-{t}.svg"] = cards["streak"](t) if calendar else empty(t, "Contribution streak")
+        files[f"languages-{t}.svg"] = cards["languages"](t)
+        files[f"activity-{t}.svg"] = cards["activity"](t) if calendar else empty(t, "Contributions per month")
     return files
 
 

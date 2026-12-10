@@ -20,7 +20,10 @@ PLATFORM_LABELS = {
     "hackerrank": "HackerRank", "beecrowd": "beecrowd", "cses": "CSES", "vjudge": "vjudge",
 }
 ARCADE_GAMES = ("pacman", "breakout", "galaga", "puzzle-bobble", "bomberman", "minesweeper", "snake")
-ACCENTS = ("purple", "blue", "amber", "green")
+ACCENTS = ("purple", "blue", "amber", "green", "red")
+# "clean": GitHub-style cards and buttons; "f1": numbered racing headings, square buttons and chips with red
+# stripes, timing-screen stats cards, all in Red Bull Racing colors (the accent is then always "red").
+DESIGNS = ("clean", "f1")
 # Overview tiles of the GitHub stats card, in display order (github.hide_stats removes some).
 STAT_KEYS = ("commits", "pull_requests", "issues", "stars", "repositories", "followers")
 GITHUB_USER_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
@@ -32,7 +35,7 @@ KNOWN = {
     "skills": None,  # free-form groups
     "skill_links": None,  # free-form: icon ID → URL
     "github": {"stats", "hide_stats", "top_languages", "exclude_languages"},
-    "display": {"accent", "arcade", "visitor_counter"},
+    "display": {"design", "accent", "arcade", "visitor_counter"},
 }
 
 
@@ -69,6 +72,7 @@ class Config:
     hide_stats: list[str] = field(default_factory=list)
     top_languages: int = 5
     exclude_languages: list[str] = field(default_factory=list)
+    design: str = "clean"
     accent: str = "purple"
     arcade: str = "pacman"
     visitor_counter: bool = False
@@ -289,10 +293,19 @@ def _github(cfg: Config, d: dict) -> None:
 
 
 def _display(cfg: Config, d: dict) -> None:
+    design = _str(cfg, d, "design", "display.design", "clean").lower() or "clean"
+    if design not in DESIGNS:
+        cfg.error("display.design", f"'{design}' must be one of: {', '.join(DESIGNS)} (using clean)")
+        design = "clean"
+    cfg.design = design
     accent = _str(cfg, d, "accent", "display.accent", "purple").lower()
     if accent not in ACCENTS:
         cfg.error("display.accent", f"'{accent}' must be one of: {', '.join(ACCENTS)} (using purple)")
         accent = "purple"
+    if design == "f1" and accent != "red":
+        if "accent" in d:
+            cfg.info("display.accent", f"'{accent}' is not used with design \"f1\", which is always Red Bull red")
+        accent = "red"
     cfg.accent = accent
     arcade = _str(cfg, d, "arcade", "display.arcade", "pacman").lower()
     if arcade and arcade not in ARCADE_GAMES:

@@ -17,13 +17,14 @@ from string import Template
 from . import ROOT, icons
 from .config import STAT_KEYS, Config
 from .readme_text import attr, html, md_text
-from .sections import banner, buttons, skills
+from .sections import banner, buttons, f1, skills
 from .sections.stats import W as CARD_WIDTH
 
 THEMES = ("light", "dark")
 GENERATED = "assets/generated"
 RAW = "https://raw.githubusercontent.com/{u}/{u}/output/{name}"
-BADGE_COLORS = {"purple": "8250DF", "blue": "0969DA", "amber": "9A6700", "green": "1A7F37"}  # white text on it
+BADGE_COLORS = {"purple": "8250DF", "blue": "0969DA", "amber": "9A6700", "green": "1A7F37",
+                "red": "E4002B"}  # white text on it
 GAME_NAMES = {"pacman": "Pac-Man", "breakout": "Breakout", "galaga": "Galaga", "puzzle-bobble": "Puzzle Bobble",
               "bomberman": "Bomberman", "minesweeper": "Minesweeper", "snake": "Snake"}
 
@@ -68,6 +69,23 @@ class Assembler:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self.out = Build(readme="")
+        self.f1 = cfg.design == "f1"
+        self.sections = 0   # F1 headings are numbered in page order
+
+    def heading(self, text: str) -> str:
+        if not self.f1:
+            return heading(text)
+        self.sections += 1
+        number, slug = self.sections, re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+        light, dark = self.static_pair(f"head-{slug}", lambda t: f1.heading(number, text, t))
+        return f"<h3>{picture(light, dark, text, svg_width(self.out.static[light.rsplit('/', 1)[1]]))}</h3>"
+
+    def group_title(self, title: str) -> str:
+        if not self.f1:
+            return f"<b>&gt; {html(title)}</b>"
+        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+        light, dark = self.static_pair(f"group-{slug}", lambda t: f1.group_title(title, t))
+        return picture(light, dark, title, svg_width(self.out.static[light.rsplit("/", 1)[1]]))
 
     def static_pair(self, stem: str, render) -> tuple[str, str]:
         paths = []
@@ -86,8 +104,11 @@ class Assembler:
         return tuple(RAW.format(u=self.cfg.github_username, name=n) for n in names)
 
     def button(self, stem: str, glyph: str, text: str, href: str, alt: str, site: str = "") -> str:
-        light, dark = self.static_pair(
-            f"btn-{stem}", lambda t: buttons.render(glyph, text, t, self.cfg.accent, alt, site=site))
+        if self.f1:
+            render = lambda t: f1.button(glyph, text, t, alt, site=site)  # noqa: E731
+        else:
+            render = lambda t: buttons.render(glyph, text, t, self.cfg.accent, alt, site=site)  # noqa: E731
+        light, dark = self.static_pair(f"btn-{stem}", render)
         return link(href, picture(light, dark, alt, buttons.WIDTH))
 
     # ── blocks ──
@@ -109,30 +130,35 @@ class Assembler:
             items.append(self.button("linkedin", "linkedin", "LinkedIn", c.linkedin, "LinkedIn profile"))
         if c.website:
             items.append(self.button("website", "website", c.website_label, c.website, c.website_label))
-        return f"{heading('Contact')}\n\n{rows(items)}" if items else ""
+        return f"{self.heading('Contact')}\n\n{rows(items)}" if items else ""
 
     def about(self) -> str:
-        return f"{heading('About me')}\n\n{md_text(self.cfg.about)}" if self.cfg.about else ""
+        return f"{self.heading('About me')}\n\n{md_text(self.cfg.about)}" if self.cfg.about else ""
 
     def profiles(self) -> str:
         items = [self.button(p.key, "code", p.label, p.url, f"{p.label} profile ({p.handle})", site=p.key)
                  for p in self.cfg.profiles]
-        return f"{heading('Competitive programming')}\n\n{rows(items)}" if items else ""
+        return f"{self.heading('Competitive programming')}\n\n{rows(items)}" if items else ""
 
     def skills(self) -> str:
         if not self.cfg.skills:
             return ""
-        blocks = [heading("Skills")]
+        blocks = [self.heading("Skills")]
         for group, items in self.cfg.skills:
             chips = []
             for slug, override in items:
                 stem = f"skill-{slug}" + (f"-{re.sub(r'[^a-z0-9]+', '-', override.lower()).strip('-')}"
                                           if override else "")
-                light, dark = self.static_pair(stem, lambda t, s=slug, o=override: skills.render(s, o, t))
-                chip = picture(light, dark, skills.name(slug, override), skills.width(slug, override))
+                if self.f1:
+                    light, dark = self.static_pair(stem, lambda t, s=slug, o=override: f1.chip(s, o, t))
+                    width = f1.chip_width(slug, override)
+                else:
+                    light, dark = self.static_pair(stem, lambda t, s=slug, o=override: skills.render(s, o, t))
+                    width = skills.width(slug, override)
+                chip = picture(light, dark, skills.name(slug, override), width)
                 href = icons.link(slug, self.cfg.skill_links)
                 chips.append(link(href, chip) if href else chip)
-            blocks.append(f"<p><b>&gt; {html(skills.title(group))}</b><br>\n" + "\n".join(chips) + "\n</p>")
+            blocks.append(f"<p>{self.group_title(skills.title(group))}<br>\n" + "\n".join(chips) + "\n</p>")
         return "\n\n".join(blocks)
 
     def stats(self) -> str:
@@ -149,7 +175,7 @@ class Assembler:
         pictures = [picture(*self.dynamic_pair(stem), alt, CARD_WIDTH) for stem, alt in cards]
         # One paragraph, two cards per line: the gap between rows then matches the gap between cards.
         pairs = ["\n".join(pictures[i:i + 2]) for i in range(0, len(pictures), 2)]
-        return heading("GitHub stats") + "\n\n<p>\n" + "\n<br>\n".join(pairs) + "\n</p>"
+        return self.heading("GitHub stats") + "\n\n<p>\n" + "\n<br>\n".join(pairs) + "\n</p>"
 
     def arcade(self) -> str:
         c = self.cfg
@@ -170,9 +196,14 @@ class Assembler:
 
 def build(cfg: Config) -> Build:
     a = Assembler(cfg)
-    blocks = {"header": a.header(), "contact": a.contact(), "about": a.about(), "profiles": a.profiles(),
-              "skills": a.skills(), "stats": a.stats(), "arcade": a.arcade(), "counter": a.counter()}
     template = Template((ROOT / "templates" / "readme.md.tmpl").read_text(encoding="utf-8"))
+    makers = {"header": a.header, "contact": a.contact, "about": a.about, "profiles": a.profiles,
+              "skills": a.skills, "stats": a.stats, "arcade": a.arcade, "counter": a.counter}
+    # Build the blocks in the template's order, so numbered (F1) headings follow the page.
+    order = [m.group("named") or m.group("braced") for m in template.pattern.finditer(template.template)
+             if m.group("named") or m.group("braced")]
+    blocks = {name: makers[name]() for name in order if name in makers}
+    blocks.update({name: make() for name, make in makers.items() if name not in blocks})
     text = template.substitute(blocks)
     while "\n\n\n" in text:
         text = text.replace("\n\n\n", "\n\n")

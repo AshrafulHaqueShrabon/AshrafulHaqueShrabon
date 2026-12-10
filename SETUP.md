@@ -1,12 +1,13 @@
 # Setup guide
 
-This folder generates a clean, CV-style GitHub profile README: your name as a
-racing-style title banner in Red Bull Racing colors, an About me paragraph, a
-Contact section with buttons, coding-profile buttons with each site's logo, skills that link
-to their websites, a GitHub stats section and a small contribution game.
-Everything comes from one file, **`profile.toml`**. `build.py` turns it into
-`README.md` plus a few small images, and two GitHub workflows keep the live
-parts (GitHub stats, game) fresh every day.
+This folder generates a CV-style GitHub profile README, in an F1 racing design
+or a clean GitHub-style one: your name as a racing-style title banner in Red
+Bull Racing colors, an About me paragraph, a Contact section with buttons,
+coding-profile buttons with each site's logo, skills that link to their
+websites, a GitHub stats section and a small contribution game. Everything
+comes from one file, **`profile.toml`**. `build.py` turns it into `README.md`
+plus a few small images, and two GitHub workflows keep the live parts (GitHub
+stats, game) fresh every day.
 
 > **Everything in your README is public**, including your email address.
 > Spam bots read GitHub profiles. Consider an address you don't mind sharing.
@@ -79,7 +80,8 @@ whatever uses it.
 | `github.hide_stats` | Overview numbers to leave out: `commits`, `pull_requests`, `issues`, `stars`, `repositories`, `followers` | `["issues"]` | *Overview* card |
 | `github.top_languages` | 1–6 | `5` | *Top languages* card; the rest is grouped as "Other" |
 | `github.exclude_languages` | Languages to leave out | `["Jupyter Notebook"]` | *Top languages* card |
-| `display.accent` | `"purple"`, `"blue"`, `"amber"` or `"green"` | `"purple"` | Button icons, charts and the game's colors |
+| `display.design` | `"clean"` or `"f1"` | `"f1"` | The whole look: GitHub-style, or F1 racing (see below) |
+| `display.accent` | `"purple"`, `"blue"`, `"amber"`, `"green"` or `"red"` (the `f1` design is always red) | `"purple"` | Button icons, charts and the game's colors |
 | `display.arcade` | `"pacman"`, `"breakout"`, `"galaga"`, `"puzzle-bobble"`, `"bomberman"`, `"minesweeper"`, `"snake"`, or `""` to hide | `"pacman"` | Game strip under the stats |
 | `display.visitor_counter` | `true` / `false` | `true` | "Profile views" badge at the very bottom |
 
@@ -89,12 +91,23 @@ Profile URLs are flexible: missing `https://`, `www.`, trailing slashes and
 ## 5. How to…
 
 **Change your name or alias.** Edit `profile.name`. The banner draws Latin
-letters, digits and punctuation in a racing italic (Saira ExtraBold Italic),
-identical for every visitor: navy (light blue in dark mode) with the last word
-in red, and the alias on a yellow badge. A name with other characters is drawn
-in the system font instead. The colors live in `RACING` in `scripts/style.py`.
+letters, digits and punctuation in a bold, wide typeface (Mona Sans ExtraBold
+Expanded, GitHub's open-source font), identical for every visitor: navy (light
+blue in dark mode) with the last word in red, and the alias on a yellow badge.
+A name with other characters is drawn in the system font instead. The colors
+live in `RACING` in `scripts/style.py`.
 
-**Change the accent color.** Set `display.accent` and push.
+**Switch between the F1 and clean designs.** Set `display.design` to `"f1"` or
+`"clean"` and push. The F1 design draws the section headings as numbered racing
+titles, gives buttons a red team stripe, letters everything in capitals in the
+banner's typeface, and styles the GitHub stats like F1 timing screens (top
+languages as a leaderboard; your longest streak and busiest month in F1's
+"fastest" purple), all in the banner's Red Bull Racing colors. The clean design
+uses GitHub's own look with your accent color. The About me text stays in
+GitHub's font in both: README text can't be restyled.
+
+**Change the accent color.** Set `display.accent` and push (clean design only;
+the F1 design is always Red Bull red).
 
 **Change or hide the game.** Set `display.arcade` to another game, or `""` to
 hide it, and push. Games come from
@@ -143,8 +156,8 @@ Private contributions count in the streak and monthly numbers only if
 settings.
 
 **Change the layout.** The section order lives in `templates/readme.md.tmpl`;
-colors live in `scripts/style.py`, and each section's drawing in
-`scripts/sections/`.
+colors live in `scripts/style.py`, each section's drawing in
+`scripts/sections/`, and the F1 design's in `scripts/sections/f1.py`.
 
 ## 6. Troubleshooting
 
@@ -180,11 +193,12 @@ first daily update" placeholder is shown instead.
 Builds and workflows never need these.
 
 `scripts/dev/vendor_font.py` extracts a font's glyph outlines into
-`assets/fonts/*.json` (needs `pip install fonttools uharfbuzz`). The banner
-draws its text from those outlines, because images in a README can't load web
-fonts. Run it only to switch the banner to another typeface (then set `FONT` in
-`scripts/sections/banner.py`); the script's docstring shows the command,
-including variable-font settings like `--axis wght=800 --axis wdth=112.5`.
+`assets/fonts/*.json` (needs `pip install fonttools uharfbuzz`). The banner and
+the F1 design draw their text from those outlines, because images in a README
+can't load web fonts. Run it only to switch them to another typeface (then set
+`FONT` in `scripts/sections/banner.py`); the script's docstring shows the
+command, including variable-font settings like
+`--axis wght=800 --axis wdth=125`.
 
 ## 8. What this depends on
 
@@ -197,6 +211,6 @@ including variable-font settings like `--axis wght=800 --axis wdth=112.5`.
 | skillicons.dev, devicon, Simple Icons (only when adding icons) | Downloading a new icon once | "?" tile for the new icon; existing icons are committed |
 | komarev.com (only if `visitor_counter = true`) | "Profile views" badge | The badge doesn't load; set it to `false` |
 
-The banner's typeface (Saira) is vendored under the SIL Open Font License; see
-`assets/fonts/`. Coding-site logos come from Simple Icons (CC0) and the sites
-themselves; see `assets/icons/README.md`.
+The typeface of the banner and the F1 design (Mona Sans) is vendored under the
+SIL Open Font License; see `assets/fonts/`. Coding-site logos come from Simple
+Icons (CC0) and the sites themselves; see `assets/icons/README.md`.

@@ -5,12 +5,15 @@ Developer tool, run once per font: builds and workflows never need it, and
 build.py stays standard-library only. Needs fontTools and uharfbuzz:
 
     pip install fonttools uharfbuzz
-    python scripts/dev/vendor_font.py "Saira-Italic[wdth,wght].ttf" --axis wght=850 --axis wdth=118 \
-        --out assets/fonts/saira-italic.json
+    python scripts/dev/vendor_font.py "MonaSans[wdth,wght].ttf" --axis wght=800 --axis wdth=125 \
+        --out assets/fonts/title-sans-800-125.json
+
+If the font's license reserves a font name (OFL "Reserved Font Name"), give the
+JSON a neutral file name: it is a modified version of the font.
 
 SVG images embedded in a README (<img>) can't load web fonts, and system fonts
 differ between viewers, so the banner is drawn from these outlines instead:
-identical everywhere. Output: printable ASCII, absolute integer path commands
+identical everywhere. Output: printable ASCII and a few typographic characters, absolute integer path commands
 (M/L/Q/C/Z, y up, font units), advance widths and pair kerning.
 """
 
@@ -30,7 +33,8 @@ try:
 except ImportError:  # pragma: no cover - developer tool
     sys.exit("needs fontTools and uharfbuzz: pip install fonttools uharfbuzz")
 
-CHARS = "".join(chr(c) for c in range(0x20, 0x7F))
+# Printable ASCII plus the typographic characters the cards use (dashes, quotes, ellipsis, ·, ×).
+CHARS = "".join(chr(c) for c in range(0x20, 0x7F)) + "–—‘’“”…·×"
 
 
 class CommandPen(BasePen):

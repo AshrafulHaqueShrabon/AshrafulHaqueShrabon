@@ -90,7 +90,12 @@ top_languages = 5                        # 1-6 languages; the rest is grouped as
 exclude_languages = ["Jupyter Notebook"] # languages to leave out
 
 [display]
-# Accent color of icons, charts and the game: "purple", "blue", "amber" or "green".
+# Overall look: "clean" (GitHub-style cards and buttons) or "f1" (numbered racing
+# headings, square buttons with red stripes, timing-screen stats, all in Red Bull
+# Racing colors).
+design = "f1"
+# Accent color of icons, charts and the game with the clean design: "purple",
+# "blue", "amber", "green" or "red". The f1 design always uses Red Bull red.
 accent = "purple"
 # Contribution game strip under the stats: "pacman", "breakout", "galaga",
 # "puzzle-bobble", "bomberman", "minesweeper" or "snake". Use "" to hide it.

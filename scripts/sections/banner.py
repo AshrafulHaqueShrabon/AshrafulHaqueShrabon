@@ -1,23 +1,21 @@
-"""Name banner: the name in a racing italic, in Red Bull Racing colors, plus an alias badge.
+"""Name banner: the name in a bold racing typeface, in Red Bull Racing colors, plus an alias badge.
 
 `profile.name = "ADA LOVELACE [ADA]"` draws ADA in navy and LOVELACE (the last
-word) in red, in Saira ExtraBold Italic, followed by [ADA] on a yellow badge
-slanted like the letters. Text is drawn from vendored outlines (fonts.py), so
-it is identical for every viewer; a name with characters the font lacks falls
-back to the system font.
+word) in red, followed by [ADA] on a yellow badge. Text is drawn from vendored
+outlines (fonts.py, typeface: FONT), so it is identical for every viewer; a
+name with characters the font lacks falls back to the system font.
 """
 
 from __future__ import annotations
 
-import math
 import re
 
 from .. import fonts
 from ..style import RACING, Doc, text_width
-from ..svg import esc, num
+from ..svg import esc, num, rect
 
-FONT = "saira-800-italic"
-NAME_SIZE, TAG_SIZE = 40, 17
+FONT = "title-sans-800-125"   # Mona Sans ExtraBold Expanded (see assets/fonts/README.md)
+NAME_SIZE, TAG_SIZE = 37, 17
 TRACKING, TAG_TRACKING = 0.5, 1.0   # px between letters
 PAD = 3                             # breathing room so nothing touches the image edge
 GAP = 20                            # name → badge
@@ -36,17 +34,9 @@ def parts(main: str) -> tuple[str, str]:
     return (head + " ", last) if head else ("", main)
 
 
-def slant() -> float:
-    """Horizontal shift per px of height that matches the font's italic angle."""
-    return math.tan(math.radians(-fonts.load(FONT).get("italic_angle", -12)))
-
-
 def badge(x: float, mid: float, w: float, h: float, fill: str) -> str:
-    """Parallelogram leaning like the italic letters, vertically centered on `mid`."""
-    k = slant() * h
-    top, bottom = mid - h / 2, mid + h / 2
-    return (f'<path d="M{num(x + k)} {num(top)}H{num(x + w + k)}L{num(x + w)} {num(bottom)}H{num(x)}Z" '
-            f'fill="{fill}"/>')
+    """The alias badge's box, vertically centered on `mid`."""
+    return rect(round(x, 2), round(mid - h / 2, 2), round(w, 2), round(h, 2), fill=fill)
 
 
 def render(name: str, theme: str) -> str:
@@ -73,7 +63,7 @@ def render(name: str, theme: str) -> str:
         baseline += PAD - ink_top
         first, second = draw(baseline)
     runs = [r for r in (first, second) if r.d]
-    shift = max(0.0, PAD - min(r.left for r in runs))   # italic feet can lean left of the origin
+    shift = max(0.0, PAD - min(r.left for r in runs))   # some glyphs reach left of their origin
     body = [f'<path d="{first.d}" fill="{c["name"]}"/>' if head else "",
             f'<path d="{second.d}" fill="{c["surname"]}"/>']
     right = max(r.right for r in runs)
@@ -83,15 +73,13 @@ def render(name: str, theme: str) -> str:
         probe = fonts.shape(FONT, tag_text, TAG_SIZE, 0, 0, TAG_TRACKING)
         mid = baseline - cap / 2                       # optical middle of the name's capitals
         tag_baseline = mid - (probe.top + probe.bottom) / 2
-        text_h = probe.bottom - probe.top
-        h = text_h + 2 * BADGE_PAD_Y
+        h = (probe.bottom - probe.top) + 2 * BADGE_PAD_Y
+        w = (probe.right - probe.left) + 2 * BADGE_PAD_X   # padding measured from the ink, not the advance
         x = right + GAP
-        tag = fonts.shape(FONT, tag_text, TAG_SIZE, x + BADGE_PAD_X + slant() * h / 2, tag_baseline,
-                          TAG_TRACKING)
-        w = tag.width + 2 * BADGE_PAD_X
+        tag = fonts.shape(FONT, tag_text, TAG_SIZE, x + BADGE_PAD_X - probe.left, tag_baseline, TAG_TRACKING)
         body.append(badge(x, mid, w, h, c["badge"]))
         body.append(f'<path d="{tag.d}" fill="{c["badge_text"]}"/>')
-        right = x + w + slant() * h
+        right = x + w
         bottom = max(bottom, mid + h / 2)
 
     width, height = right + shift + PAD, bottom + PAD
@@ -107,8 +95,8 @@ def _fallback(main: str, tag_text: str, title: str, theme: str, baseline: float)
     name_w = text_width(main, NAME_SIZE, 700) * 1.08
     spans = (f'<tspan fill="{c["name"]}">{esc(head)}</tspan>' if head else "") + \
         f'<tspan fill="{c["surname"]}">{esc(last)}</tspan>'
-    body = [f'<text class="s" x="{PAD}" y="{num(baseline)}" font-size="{NAME_SIZE}" font-weight="800" '
-            f'font-style="italic">{spans}</text>']
+    body = [f'<text class="s" x="{PAD}" y="{num(baseline)}" font-size="{NAME_SIZE}" font-weight="800">'
+            f'{spans}</text>']
     width = PAD + name_w
     bottom = baseline + NAME_SIZE * 0.25
     if tag_text:
@@ -117,10 +105,10 @@ def _fallback(main: str, tag_text: str, title: str, theme: str, baseline: float)
         mid = baseline - NAME_SIZE * 0.35
         w = text_width(tag_text, TAG_SIZE, 700) * 1.1 + 2 * BADGE_PAD_X
         body.append(badge(x, mid, w, h, c["badge"]))
-        body.append(f'<text class="s" x="{num(x + w / 2 + slant() * h / 2)}" y="{num(mid)}" text-anchor="middle" '
-                    f'dominant-baseline="central" font-size="{TAG_SIZE}" font-weight="800" font-style="italic" '
+        body.append(f'<text class="s" x="{num(x + w / 2)}" y="{num(mid)}" text-anchor="middle" '
+                    f'dominant-baseline="central" font-size="{TAG_SIZE}" font-weight="800" '
                     f'fill="{c["badge_text"]}">{esc(tag_text)}</text>')
-        width = x + w + slant() * h
+        width = x + w
         bottom = max(bottom, mid + h / 2)
     doc = Doc(round(width + PAD + 0.5), round(bottom + PAD + 0.5), title)
     return doc.render("".join(body))

@@ -39,6 +39,8 @@ ACCENTS = {
     "blue": {"light": "#0969DA", "dark": "#4493F8"},
     "amber": {"light": "#9A6700", "dark": "#FFB000"},
     "green": {"light": "#1A7F37", "dark": "#3FB950"},
+    # Red Bull red (Pantone 192 C), lifted in dark mode like the name banner's surname.
+    "red": {"light": "#E4002B", "dark": "#FF2E4D"},
 }
 
 # Name banner in Red Bull Racing colors: the car's matte navy, the logo's red (Pantone 192 C) and

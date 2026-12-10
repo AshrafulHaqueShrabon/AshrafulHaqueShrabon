@@ -49,7 +49,7 @@ def report(cfg: Config) -> tuple[str, int]:
                            f"monthly activity", "github")
     else:
         ok("github stats", "off (hidden)", "github")
-    ok("display", f"{cfg.accent} accent, game: {cfg.arcade or 'hidden'}, "
+    ok("display", f"{cfg.design} design, {cfg.accent} accent, game: {cfg.arcade or 'hidden'}, "
                   f"visitor counter: {'on' if cfg.visitor_counter else 'off'}", "display")
     order = {"error": 0, "warn": 1, "info": 2}
     if cfg.issues:
