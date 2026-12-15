@@ -33,6 +33,12 @@ enjoy building small projects. Coding and problem solving since 2016. I am also 
 aliases InternetShogun, or simply Shogun.
 """
 
+# Optional bold line at the end of About me, after a blank line. The part of
+# about_link_text in [square brackets] links to about_link (no brackets: the
+# whole line does). Leave about_link as "" to hide the line.
+about_link = "https://github.com/AshrafulHaqueShrabon/PublicRepositories"
+about_link_text = "Want to see what I've been up to? [Explore all my public repositories in one place ➜]"
+
 [contact]
 # Buttons in the "Contact" section, after About me. Leave "" to hide a button.
 # Your email address. PUBLIC: anyone (and spam bots) can read it.
@@ -93,7 +99,7 @@ exclude_languages = ["Jupyter Notebook"] # languages to leave out
 # Overall look: "clean" (GitHub-style cards and buttons) or "f1" (numbered
 # headings, neutral square buttons, F1 timing-screen stats).
 design = "f1"
-# Accent color of the GitHub stats, the game and the views badge (and of the
+# Accent color of the GitHub stats, the game and the badges (and of the
 # clean design's button icons): "purple", "blue", "amber", "green", "red" or
 # "redbull" (Red Bull Racing: team blue; with the f1 design, navy F1-broadcast
 # panels with small red and yellow accents).
@@ -101,5 +107,12 @@ accent = "redbull"
 # Contribution game strip under the stats: "pacman", "breakout", "galaga",
 # "puzzle-bobble", "bomberman", "minesweeper" or "snake". Use "" to hide it.
 arcade = "pacman"
-# Small "Profile views" badge at the very bottom (komarev.com): true or false.
-visitor_counter = true
+# Small badges side by side at the very bottom, in this order (use [] to hide):
+#   "views"         Profile views counter (komarev.com)
+#   "followers"     your follower count, links to your followers
+#   "stars"         stars on your repositories, links to them sorted by stars
+#   "repositories"  your repository count, links to your repositories
+#   "contributions" all-time contributions
+#   "streak"        current contribution streak
+# The numbers come from the daily stats update, like the GitHub stats cards.
+badges = ["views", "followers"]

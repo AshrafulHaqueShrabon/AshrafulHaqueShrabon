@@ -21,3 +21,11 @@ def md_text(text: str) -> str:
     text = html(text)
     text = re.sub(r"([\\`*_{}\[\]()#+!|~])", r"\\\1", text)
     return re.sub(r"^(\d+)\.(\s)", r"\1\\.\2", re.sub(r"^([-=>])", r"\\\1", text))
+
+
+def md_piece(text: str) -> str:
+    """md_text for a piece of a line that sits next to a link: a space at either end stays (as one)."""
+    core = md_text(text)
+    if not core:
+        return " " if text else ""
+    return (" " if text[0].isspace() else "") + core + (" " if text[-1].isspace() else "")

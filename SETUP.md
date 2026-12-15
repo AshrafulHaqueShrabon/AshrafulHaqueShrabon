@@ -66,9 +66,11 @@ whatever uses it.
 | Field | What to enter | Example | Where it appears |
 |---|---|---|---|
 | `profile.name` | Your name; the last word is drawn in red, and an alias in `[brackets]` at the end becomes a yellow badge | `"ADA LOVELACE [ADA]"` | Title banner |
-| `profile.github_username` | Your GitHub username | `"octocat"` | Needed for GitHub stats, the game and the visitor counter |
+| `profile.github_username` | Your GitHub username | `"octocat"` | Needed for GitHub stats, the game and the badges |
 | `profile.headline` | Optional short parts, joined with ` \| ` | `["ML research", "C++"]` | Line under the banner (`[]` hides it) |
 | `profile.about` | A paragraph about you, plain text | `"""I'm a CS student…"""` | *About me* section |
+| `profile.about_link` | Optional: the URL for a bold line at the end of *About me* (`""` hides the line) | `"https://github.com/you/your-repo"` | *About me*, after a blank line |
+| `profile.about_link_text` | That line; the part in `[brackets]` becomes the link (no brackets: the whole line) | `"Curious what I've built? [See all my projects →]"` | *About me* |
 | `contact.email` | Email address | `"you@example.com"` | Email button in *Contact* (public!) |
 | `contact.linkedin` | LinkedIn profile URL | `"https://www.linkedin.com/in/you"` | LinkedIn button |
 | `contact.website` | Website URL | `"https://your-site.com"` | Website button |
@@ -81,9 +83,9 @@ whatever uses it.
 | `github.top_languages` | 1–6 | `5` | *Top languages* card; the rest is grouped as "Other" |
 | `github.exclude_languages` | Languages to leave out | `["Jupyter Notebook"]` | *Top languages* card |
 | `display.design` | `"clean"` or `"f1"` | `"f1"` | The whole look: GitHub-style, or F1 racing (see below) |
-| `display.accent` | `"purple"`, `"blue"`, `"amber"`, `"green"`, `"red"` or `"redbull"` | `"redbull"` | The GitHub stats, the game and the views badge (and the clean design's button icons) |
+| `display.accent` | `"purple"`, `"blue"`, `"amber"`, `"green"`, `"red"` or `"redbull"` | `"redbull"` | The GitHub stats, the game and the badges (and the clean design's button icons) |
 | `display.arcade` | `"pacman"`, `"breakout"`, `"galaga"`, `"puzzle-bobble"`, `"bomberman"`, `"minesweeper"`, `"snake"`, or `""` to hide | `"pacman"` | Game strip under the stats |
-| `display.visitor_counter` | `true` / `false` | `true` | "Profile views" badge at the very bottom |
+| `display.badges` | Badges, in order: `"views"`, `"followers"`, `"stars"`, `"repositories"`, `"contributions"`, `"streak"` (`[]` hides the row) | `["views", "followers", "stars"]` | Badge row at the very bottom ("views" is the Profile views counter; the others show the same numbers as the stats cards, updated daily) |
 
 Profile URLs are flexible: missing `https://`, `www.`, trailing slashes and
 `?query` parts are fine. `leetcode.cn` isn't supported; use leetcode.com.
@@ -108,7 +110,7 @@ clean design uses GitHub's own look. The About me text stays in GitHub's font
 in both: README text can't be restyled.
 
 **Change the accent color.** Set `display.accent` and push. It colors the
-GitHub stats, the game and the views badge in both designs. `"redbull"` is Red
+GitHub stats, the game and the badges in both designs. `"redbull"` is Red
 Bull Racing's team blue; with the F1 design it also turns the stats cards into
 navy broadcast panels with a small red and yellow livery stripe, the leader of
 the language standings on a yellow box.
@@ -214,7 +216,8 @@ command, including variable-font settings like
 | GitHub GraphQL API | GitHub stats | Last-known-good images; placeholders before the first success |
 | abozanona/pacman-contribution-graph v5.3.2 / Platane/snk v3.5.0 (pinned SHAs) | The contribution game | Previous game kept; a placeholder before the first success |
 | skillicons.dev, devicon, Simple Icons (only when adding icons) | Downloading a new icon once | "?" tile for the new icon; existing icons are committed |
-| komarev.com (only if `visitor_counter = true`) | "Profile views" badge | The badge doesn't load; set it to `false` |
+| komarev.com (only with `"views"` in `display.badges`) | "Profile views" badge | The badge doesn't load; remove `"views"` |
+| shields.io (only with other `display.badges`) | Drawing the other badges from `badges.json` on the `output` branch | Those badges don't load; remove them from `display.badges` |
 
 The typeface of the banner and the F1 design (Mona Sans) is vendored under the
 SIL Open Font License; see `assets/fonts/`. Coding-site logos come from Simple

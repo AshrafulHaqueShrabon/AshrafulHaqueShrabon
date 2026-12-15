@@ -24,18 +24,22 @@ ACCENTS = ("purple", "blue", "amber", "green", "red", "redbull")
 # "clean": GitHub-style cards and buttons; "f1": headings with a gray section number, neutral square buttons
 # and F1 timing-screen stats cards. Both color the stats, the game and the views badge with the accent.
 DESIGNS = ("clean", "f1")
+# Badges in the row at the very bottom, in the order listed: "views" is komarev.com's visitor counter; the
+# others show numbers from the daily stats data (the same as the stats cards).
+BADGES = ("views", "followers", "stars", "repositories", "contributions", "streak")
 # Overview tiles of the GitHub stats card, in display order (github.hide_stats removes some).
 STAT_KEYS = ("commits", "pull_requests", "issues", "stars", "repositories", "followers")
 GITHUB_USER_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
+LINK_PART = re.compile(r"\[([^\[\]]*\S[^\[\]]*)\]")   # the [linked part] of profile.about_link_text
 
 KNOWN = {
-    "profile": {"name", "github_username", "headline", "about", "bio"},
+    "profile": {"name", "github_username", "headline", "about", "bio", "about_link", "about_link_text"},
     "contact": {"email", "linkedin", "website", "website_label"},
     "profiles": set(PLATFORMS),
     "skills": None,  # free-form groups
     "skill_links": None,  # free-form: icon ID → URL
     "github": {"stats", "hide_stats", "top_languages", "exclude_languages"},
-    "display": {"design", "accent", "arcade", "visitor_counter"},
+    "display": {"design", "accent", "arcade", "badges", "visitor_counter"},
 }
 
 
@@ -61,6 +65,8 @@ class Config:
     github_username: str = ""
     headline: list[str] = field(default_factory=list)
     about: str = ""
+    about_link: str = ""        # URL of the line under the About me paragraph ("" hides the line)
+    about_link_text: str = ""   # that line; its [bracketed] part is the link
     email: str = ""
     linkedin: str = ""
     website: str = ""
@@ -75,7 +81,7 @@ class Config:
     design: str = "clean"
     accent: str = "purple"
     arcade: str = "pacman"
-    visitor_counter: bool = False
+    badges: list[str] = field(default_factory=list)   # bottom row, see BADGES
     issues: list[Issue] = field(default_factory=list)
 
     def error(self, field_name: str, message: str) -> None:
@@ -182,6 +188,37 @@ def _profile(cfg: Config, d: dict) -> None:
     cfg.about = " ".join(about.split())
     if not cfg.about:
         cfg.info("profile.about", "empty — a short paragraph about you helps readers (optional)")
+    _about_link(cfg, d)
+
+
+def link_parts(text: str) -> tuple[str, str, str]:
+    """'Lead [linked words] tail' → ('Lead ', 'linked words', ' tail'); without [brackets], all of it is the link."""
+    match = LINK_PART.search(text)
+    if not match:
+        return "", text, ""
+    return text[:match.start()], match.group(1).strip(), text[match.end():]
+
+
+def _about_link(cfg: Config, d: dict) -> None:
+    url = _str(cfg, d, "about_link", "profile.about_link")
+    text = " ".join(_str(cfg, d, "about_link_text", "profile.about_link_text").split())
+    if not url:
+        if text:
+            cfg.warn("profile.about_link", "empty — the line in about_link_text is hidden until you add its URL")
+        return
+    if "://" not in url:
+        url = "https://" + url
+        cfg.info("profile.about_link", "added https:// in front")
+    problem = urls.check_web_url(url)
+    if problem:
+        cfg.error("profile.about_link", f"{problem} — line hidden")
+        return
+    if not text:
+        text = "[" + re.sub(r"^https?://(www\.)?", "", url).rstrip("/") + "]"
+        cfg.info("profile.about_link_text", "empty — the line shows the link's address")
+    elif len(LINK_PART.findall(text)) > 1:
+        cfg.warn("profile.about_link_text", "more than one [part]: only the first becomes the link")
+    cfg.about_link, cfg.about_link_text = url, text
 
 
 def _contact(cfg: Config, d: dict) -> None:
@@ -312,4 +349,14 @@ def _display(cfg: Config, d: dict) -> None:
     if not isinstance(counter, bool):
         cfg.error("display.visitor_counter", "should be true or false (no quotes)")
         counter = False
-    cfg.visitor_counter = counter
+    if "badges" not in d:  # older setting: only the views badge
+        cfg.badges = ["views"] if counter else []
+        return
+    if "visitor_counter" in d:
+        cfg.info("display.visitor_counter", "replaced by display.badges (add \"views\" there); it is ignored")
+    for name in _str_list(cfg, d, "badges", "display.badges"):
+        key = name.lower()
+        if key not in BADGES:
+            cfg.error("display.badges", f"'{name}' must be one of: {', '.join(BADGES)} — badge hidden")
+        elif key not in cfg.badges:
+            cfg.badges.append(key)

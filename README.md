@@ -9,6 +9,8 @@
 
 I'm an undergrad Computer Science &amp; Engineering student at BRAC University, focused on research in machine learning and artificial intelligence. Outside research, I practise competitive programming and enjoy building small projects. Coding and problem solving since 2016. I am also known, and go by the aliases InternetShogun, or simply Shogun.
 
+**Want to see what I've been up to? <a href="https://github.com/AshrafulHaqueShrabon/PublicRepositories">Explore all my public repositories in one place ➜</a>**
+
 <h3><picture><source media="(prefers-color-scheme: dark)" srcset="assets/generated/head-contact-dark.ea09e1b3.svg"><source media="(prefers-color-scheme: light)" srcset="assets/generated/head-contact-light.c091736e.svg"><img alt="Contact" src="assets/generated/head-contact-light.c091736e.svg" width="155"></picture></h3>
 
 <p>
@@ -79,4 +81,8 @@ I'm an undergrad Computer Science &amp; Engineering student at BRAC University, 
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AshrafulHaqueShrabon/AshrafulHaqueShrabon/output/arcade-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/AshrafulHaqueShrabon/AshrafulHaqueShrabon/output/arcade-light.svg"><img alt="Pac-Man game played on my GitHub contribution graph (updated daily)" src="https://raw.githubusercontent.com/AshrafulHaqueShrabon/AshrafulHaqueShrabon/output/arcade-light.svg" width="100%"></picture></p>
 
-<p><img src="https://komarev.com/ghpvc/?username=AshrafulHaqueShrabon&amp;style=flat-square&amp;color=3671C6&amp;label=Profile+views" alt="Profile views"></p>
+<p>
+<img src="https://komarev.com/ghpvc/?username=AshrafulHaqueShrabon&amp;style=flat-square&amp;color=3671C6&amp;label=Profile+views" alt="Profile views">
+&nbsp;&nbsp;&nbsp;
+<a href="https://github.com/AshrafulHaqueShrabon?tab=followers"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FAshrafulHaqueShrabon%2FAshrafulHaqueShrabon%2Foutput%2Fbadges.json&amp;query=%24.followers&amp;label=Followers&amp;color=3671C6&amp;style=flat-square" alt="Followers"></a>
+</p>

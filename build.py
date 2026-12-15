@@ -92,7 +92,7 @@ def live(cfg, args) -> int:
         (out / name).write_text(svg, encoding="utf-8")
     save_cache(cache, out / "cache" / "live.json")
     (out / "README.md").write_text(dynamic.BRANCH_README, encoding="utf-8")
-    print(f"wrote {len(files)} images and cache/live.json to {out}")
+    print(f"wrote {len(files)} files (images, badge numbers) and cache/live.json to {out}")
     return 0
 
 

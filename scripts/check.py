@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from . import icons
-from .config import STAT_KEYS, Config
+from .config import STAT_KEYS, Config, link_parts
 
 TAG = {"ok": "[ OK ]", "info": "[INFO]", "warn": "[WARN]", "error": "[FAIL]"}
 
@@ -37,6 +37,8 @@ def report(cfg: Config) -> tuple[str, int]:
     if cfg.headline:
         ok("headline", " | ".join(cfg.headline), "profile.headline")
     ok("about", f"{len(cfg.about.split())} words" if cfg.about else "none (hidden)", "profile.about")
+    if cfg.about_link:
+        ok("about link", f'"{link_parts(cfg.about_link_text)[1]}" → {cfg.about_link}', "profile.about_link")
     contact = [k for k in ("email", "linkedin", "website") if getattr(cfg, k)]
     ok("contact buttons", ", ".join(contact) or "none (hidden)", "contact")
     ok("profile buttons", ", ".join(p.label for p in cfg.profiles) or "none (hidden)", "profiles")
@@ -50,7 +52,7 @@ def report(cfg: Config) -> tuple[str, int]:
     else:
         ok("github stats", "off (hidden)", "github")
     ok("display", f"{cfg.design} design, {cfg.accent} accent, game: {cfg.arcade or 'hidden'}, "
-                  f"visitor counter: {'on' if cfg.visitor_counter else 'off'}", "display")
+                  f"badges: {', '.join(cfg.badges) or 'none'}", "display")
     order = {"error": 0, "warn": 1, "info": 2}
     if cfg.issues:
         lines.append("─" * 64)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from .config import STAT_KEYS, Config
@@ -9,6 +10,7 @@ from .live.refresh import Source
 from .sections import arcade, f1, languages, stats
 
 THEMES = ("light", "dark")
+BADGE_FILE = "badges.json"   # read by the shields.io badges in the README's bottom row
 
 BRANCH_README = """# output branch
 
@@ -69,9 +71,23 @@ def stats_files(cfg: Config, data: dict) -> dict[str, str]:
     return files
 
 
+def badge_values(data: dict) -> dict[str, str]:
+    """The numbers behind the bottom-row badges, from the same data as the stats cards ("–" before the first fetch)."""
+    numbers = data.get("stats") or {}
+    calendar = stats.Calendar.from_data(data) if data.get("calendar") else None
+    values = {key: f"{numbers[key]:,}" for key in ("followers", "stars", "repositories") if key in numbers}
+    if calendar:
+        values["contributions"] = f"{calendar.total():,}"
+        days = calendar.current().length
+        values["streak"] = f"{days} day" + ("" if days == 1 else "s")
+    return {key: values.get(key, "–") for key in ("followers", "stars", "repositories", "contributions", "streak")}
+
+
 def render(cfg: Config, source: Source, *, arcade_dir: Path | None = None, previous: Path | None = None,
            log=print) -> dict[str, str]:
     files = stats_files(cfg, source.data or {}) if cfg.stats else {}
     if cfg.arcade:
         files.update(arcade_files(cfg, arcade_dir, previous, log))
+    if any(b != "views" for b in cfg.badges):
+        files[BADGE_FILE] = json.dumps(badge_values(source.data or {}), indent=1, ensure_ascii=False) + "\n"
     return files

@@ -13,10 +13,12 @@ import math
 import re
 from dataclasses import dataclass, field
 from string import Template
+from urllib.parse import quote
 
 from . import ROOT, icons
-from .config import STAT_KEYS, Config
-from .readme_text import attr, html, md_text
+from .config import STAT_KEYS, Config, link_parts
+from .dynamic import BADGE_FILE
+from .readme_text import attr, html, md_piece, md_text
 from .sections import banner, buttons, f1, skills
 from .sections.stats import W as CARD_WIDTH
 
@@ -25,6 +27,13 @@ GENERATED = "assets/generated"
 RAW = "https://raw.githubusercontent.com/{u}/{u}/output/{name}"
 BADGE_COLORS = {"purple": "8250DF", "blue": "0969DA", "amber": "9A6700", "green": "1A7F37",
                 "red": "E4002B", "redbull": "3671C6"}  # white text on it
+# Bottom-row badges: label, and the page it opens ({u} = username; "" = no link).
+BADGES = {"views": ("Profile views", ""),
+          "followers": ("Followers", "https://github.com/{u}?tab=followers"),
+          "stars": ("Stars", "https://github.com/{u}?tab=repositories&sort=stargazers"),
+          "repositories": ("Repositories", "https://github.com/{u}?tab=repositories"),
+          "contributions": ("Contributions", ""),
+          "streak": ("Current streak", "")}
 GAME_NAMES = {"pacman": "Pac-Man", "breakout": "Breakout", "galaga": "Galaga", "puzzle-bobble": "Puzzle Bobble",
               "bomberman": "Bomberman", "minesweeper": "Minesweeper", "snake": "Snake"}
 
@@ -137,7 +146,13 @@ class Assembler:
         return f"{self.heading('Contact')}\n\n{rows(items)}" if items else ""
 
     def about(self) -> str:
-        return f"{self.heading('About me')}\n\n{md_text(self.cfg.about)}" if self.cfg.about else ""
+        """The paragraph, then (after a blank line) the bold link line, if either is set."""
+        c = self.cfg
+        blocks = [md_text(c.about)] if c.about else []
+        if c.about_link:
+            lead, words, tail = link_parts(c.about_link_text)
+            blocks.append(f"**{md_piece(lead)}{link(c.about_link, md_text(words))}{md_piece(tail)}**")
+        return "\n\n".join([self.heading("About me"), *blocks]) if blocks else ""
 
     def profiles(self) -> str:
         items = [self.button(p.key, "code", p.label, p.url, f"{p.label} profile ({p.handle})", site=p.key)
@@ -194,12 +209,26 @@ class Assembler:
         return f"<p>{picture(light, dark, alt, '100%')}</p>"
 
     def counter(self) -> str:
+        """The badge row at the very bottom: the views counter and live numbers, side by side."""
         c = self.cfg
-        if not (c.visitor_counter and c.github_username):
+        if not (c.badges and c.github_username):
             return ""
-        src = (f"https://komarev.com/ghpvc/?username={c.github_username}&style=flat-square"
-               f"&color={BADGE_COLORS[c.accent]}&label=Profile+views")
-        return f'<p><img src="{attr(src)}" alt="Profile views"></p>'
+        color, user = BADGE_COLORS[c.accent], c.github_username
+        data = quote(RAW.format(u=user, name=BADGE_FILE), safe="")
+        if any(b != "views" for b in c.badges):
+            self.out.dynamic.append(BADGE_FILE)
+        items = []
+        for key in c.badges:
+            label, href = BADGES[key]
+            if key == "views":
+                src = f"https://komarev.com/ghpvc/?username={user}&style=flat-square&color={color}&label=Profile+views"
+            else:
+                src = (f"https://img.shields.io/badge/dynamic/json?url={data}&query=%24.{key}"
+                       f"&label={quote(label)}&color={color}&style=flat-square")
+            badge = f'<img src="{attr(src)}" alt="{attr(label)}">'
+            items.append(link(href.format(u=user), badge) if href else badge)
+        # non-breaking spaces between badges: a clear gap (README HTML allows no margin styles)
+        return "<p>\n" + "\n&nbsp;&nbsp;&nbsp;\n".join(items) + "\n</p>"
 
 
 def build(cfg: Config) -> Build:
